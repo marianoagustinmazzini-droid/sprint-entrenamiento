@@ -542,15 +542,29 @@ function pgTurnos(cred){
         const iAmIn=names.includes(G.user.name),full=cnt>=MAX;
         const pct=Math.round(cnt/MAX*100),fc=pct>=100?'sf-r':pct>=67?'sf-a':'sf-g';
         const po=G.panels.has(k);
+        const mins=minsUntil(G.day,h);
+        const slotPassed=mins<=0;
+        const joinOk=canJoin(G.day,h);
+        const leaveOk=canLeave(G.day,h);
         const ch=cnt===0
           ?`<div style="display:flex;gap:6px;flex-wrap:wrap">${Array.from({length:MAX},()=>'<div class="espot"></div>').join('')}</div>`
           :names.map(n=>{const a=avc(n),m=n===G.user.name;return`<div class="chip${m?' me':''}"><div class="av" style="width:24px;height:24px;font-size:10px;background:${a[0]};color:${a[1]}">${ini(n)}</div><span class="chipn">${n}${m?' (vos)':''}</span></div>`}).join('')
             +`<div style="display:flex;gap:5px">${Array.from({length:MAX-cnt},()=>'<div class="espot"></div>').join('')}</div>`;
         let bh;
-        if(iAmIn)bh=`<button class="btn btn-sm btn-s" style="color:var(--red-dark);border-color:#F09595" onclick="leave('${k}')">Cancelar</button>`;
-        else if(full)bh=`<button class="btn btn-sm btn-s" disabled style="cursor:default;color:var(--text3)">Sin cupos</button>`;
-        else if(!hasC)bh=`<button class="btn btn-sm" style="background:var(--amber-bg);color:var(--amber-text);cursor:default" disabled>Sin créditos</button>`;
-        else bh=`<button class="btn btn-sm btn-p" onclick="join('${k}','${h}')">Reservar</button>`;
+        if(slotPassed){
+          bh=`<span style="font-size:12px;color:var(--text3)">Finalizado</span>`;
+        } else if(iAmIn){
+          if(leaveOk) bh=`<button class="btn btn-sm btn-d" onclick="leave('${k}')">Cancelar</button>`;
+          else bh=`<span class="bdg bdg-warn" style="font-size:11px">Sin cancelación</span>`;
+        } else if(full){
+          bh=`<button class="btn btn-sm btn-s" disabled style="cursor:default;color:var(--text3)">Sin cupos</button>`;
+        } else if(!hasC){
+          bh=`<button class="btn btn-sm" style="background:var(--amber-bg);color:var(--amber-text);cursor:default" disabled>Sin créditos</button>`;
+        } else if(!joinOk){
+          bh=`<span style="font-size:12px;color:var(--text3)">Inscripción cerrada</span>`;
+        } else {
+          bh=`<button class="btn btn-sm btn-p" onclick="join('${k}',${h})">Reservar</button>`;
+        }
         return`<div class="sc">
           <div class="stop">
             <div class="stime">${h}:00 – ${h+1}:00</div>
@@ -585,14 +599,40 @@ function selDay(d){G.day=d;G.panels.clear();render()}
 function chW(d){G.wk+=d;G.day=null;G.panels.clear();render()}
 function toggleP(k){G.panels.has(k)?G.panels.delete(k):G.panels.add(k);render()}
 
+// Time window helpers
+// slotDate: 'YYYY-MM-DD', h: hour number
+function slotDateTime(slotDate, h){
+  const [y,m,d]=slotDate.split('-').map(Number);
+  return new Date(y,m-1,d,h,0,0);
+}
+function canJoin(slotDate, h){
+  // Can join up to 30 min before the slot
+  const cutoff=new Date(slotDateTime(slotDate,h).getTime()-30*60*1000);
+  return new Date()<cutoff;
+}
+function canLeave(slotDate, h){
+  // Can cancel up to 60 min before the slot
+  const cutoff=new Date(slotDateTime(slotDate,h).getTime()-60*60*1000);
+  return new Date()<cutoff;
+}
+function minsUntil(slotDate, h){
+  return Math.round((slotDateTime(slotDate,h)-new Date())/60000);
+}
+
 async function join(k,h){
+  // k format: 'YYYY-MM-DD_H'
+  const slotDate=k.split('_')[0];
   const names=getSlot(k);if(names.includes(G.user.name))return;
   const cred=getCred(G.user.dni);if(!cvOk(cred))return;
+  if(!canJoin(slotDate,h))return;
   names.push(G.user.name);await saveSlotDB(k,names);
   cred.rem--;await setCred(G.user.dni,cred);G.panels.add(k);render();
 }
 
 async function leave(k){
+  const slotDate=k.split('_')[0];
+  const slotH=parseInt(k.split('_')[1]);
+  if(!canLeave(slotDate,slotH))return;
   const names=getSlot(k).filter(n=>n!==G.user.name);await saveSlotDB(k,names);
   const cred=getCred(G.user.dni);
   if(cred){cred.rem=Math.min(cred.total,cred.rem+1);await setCred(G.user.dni,cred)}
@@ -796,6 +836,9 @@ function pgAT(){
       else sl+=sch.map(h=>{
         const k=sk(G.day,h),names=getSlot(k),po=G.panels.has(k);
         const pct=Math.round(names.length/MAX*100),fc=pct>=100?'sf-r':pct>=67?'sf-a':'sf-g';
+        const full=names.length>=MAX;
+        // Members not yet in this slot and with active credits
+        const available=Object.values(getUsers()).filter(u=>!names.includes(u.name)&&cvOk(getCred(u.dni)));
         return`<div class="sc">
           <div class="stop" style="cursor:pointer" onclick="toggleP('${k}')">
             <div class="stime">${h}:00 – ${h+1}:00</div>
@@ -803,15 +846,22 @@ function pgAT(){
               <div class="sbar" style="margin-bottom:5px"><div class="sfill ${fc}" style="width:${pct}%"></div></div>
               <div style="font-size:12px;color:var(--text2)">${names.length} / ${MAX} anotados</div>
             </div>
-            <i class="ti ti-chevron-down" style="font-size:14px;color:var(--text2)"></i>
+            <i class="ti ti-chevron-${po?'up':'down'}" style="font-size:14px;color:var(--text2)"></i>
           </div>
           <div class="apanel${po?' open':''}" id="p-${k}">
             <div class="aptitle">Anotados</div>
-            ${names.length===0?'<p style="font-size:13px;color:var(--text3);font-style:italic">Nadie anotado</p>':names.map(n=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--border)">
+            ${names.length===0?'<p style="font-size:13px;color:var(--text3);font-style:italic;margin-bottom:10px">Nadie anotado</p>':names.map(n=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">
               <div class="av" style="width:28px;height:28px;font-size:11px;background:${avc(n)[0]};color:${avc(n)[1]}">${ini(n)}</div>
               <span style="flex:1;font-size:14px">${n}</span>
-              <button class="btn btn-sm btn-d" onclick="admRm('${k}','${n.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')">Quitar</button>
+              <button class="btn btn-sm btn-d" onclick="admRm('${k}','${n.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"><i class="ti ti-user-minus" style="font-size:12px"></i> Quitar</button>
             </div>`).join('')}
+            ${!full?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+              <select id="adm-add-${k}" style="flex:1;font-size:13px">
+                <option value="">Anotar a un miembro...</option>
+                ${available.map(u=>`<option value="${u.name}">${u.nom} ${u.ape}</option>`).join('')}
+              </select>
+              <button class="btn btn-sm btn-p" onclick="admAdd('${k}',${h})"><i class="ti ti-user-plus" style="font-size:12px"></i> Anotar</button>
+            </div>`:'<p style="font-size:12px;color:var(--text3);margin-top:8px">Turno completo</p>'}
           </div>
         </div>`;
       }).join('');
@@ -836,6 +886,21 @@ async function admRm(k,name){
   const u=Object.values(getUsers()).find(u=>u.name===name);
   if(u){const c=getCred(u.dni);if(c){c.rem=Math.min(c.total,c.rem+1);await setCred(u.dni,c)}}
   render();
+}
+
+async function admAdd(k,h){
+  const sel=document.getElementById('adm-add-'+k);
+  if(!sel||!sel.value)return;
+  const name=sel.value;
+  const names=getSlot(k);
+  if(names.includes(name)||names.length>=MAX)return;
+  const u=Object.values(getUsers()).find(u=>u.name===name);
+  if(!u)return;
+  const cred=getCred(u.dni);
+  if(!cvOk(cred))return;
+  names.push(name);await saveSlotDB(k,names);
+  cred.rem--;await setCred(u.dni,cred);
+  G.panels.add(k);render();
 }
 
 function pgAM(){
