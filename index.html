@@ -153,10 +153,17 @@ button{font-family:var(--font);cursor:pointer}
 <!-- Assign credits modal -->
 <div class="modal-overlay" id="asgn-modal">
   <div class="modal-box">
-    <p style="font-size:16px;font-weight:500;margin-bottom:4px">Asignar créditos</p>
+    <p style="font-size:16px;font-weight:700;margin-bottom:4px">Asignar créditos</p>
     <p id="asgn-desc" style="font-size:13px;color:var(--text2);margin-bottom:1rem"></p>
     <div id="asgn-pkgs"></div>
-    <div style="display:flex;gap:8px;margin-top:8px">
+    <hr class="divider"/>
+    <div class="fg">
+      <label>Fecha de inicio del paquete</label>
+      <input type="date" id="asgn-start" style="color:var(--text)"/>
+      <div style="font-size:12px;color:var(--text3);margin-top:5px">El vencimiento se calculará 30 días después de esta fecha.</div>
+    </div>
+    <div id="asgn-exp-preview" style="font-size:13px;color:var(--accent);margin-bottom:12px;min-height:18px"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
       <button class="btn btn-s" style="flex:1" onclick="closeAsgn()">Cancelar</button>
       <button class="btn btn-p" style="flex:1" onclick="doAsgn()"><i class="ti ti-check"></i>Asignar</button>
     </div>
@@ -222,7 +229,7 @@ function avc(n){let h=0;for(const c of(n||''))h=(h*31+c.charCodeAt(0))%AVC.lengt
 function addD(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r}
 function fdate(d){const t=new Date(d);return`${t.getDate()} de ${MO[t.getMonth()]}`}
 function fdt(d){const t=new Date(d);return`${t.getDate()} ${MO[t.getMonth()].slice(0,3)} · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
-function cvOk(c){return c&&c.rem>0&&new Date()<=new Date(c.exp)}
+function cvOk(c){return c&&c.rem>0&&new Date()<=new Date(c.exp)&&(!c.start||new Date()>=new Date(c.start))}
 
 // ── USER STORE ──
 async function getUsers(){const r=await sb('users');const m={};(r||[]).forEach(u=>m[u.dni]=u);return m}
@@ -510,10 +517,16 @@ function sw(t){G.tab=t;render()}
 
 function credBanner(cred){
   if(!cred||!cvOk(cred)){
+    const startFuture=cred&&cred.start&&new Date()<new Date(cred.start);
+    if(startFuture){
+      return`<div style="background:var(--accent-dim);border:1px solid rgba(0,170,255,0.2);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px">
+        <i class="ti ti-clock" style="font-size:16px;color:var(--accent)"></i>
+        <span style="font-size:13px;color:var(--text)">Tu paquete de <strong>${cred.total} créditos</strong> estará activo desde el <strong>${fdate(cred.start)}</strong>.</span>
+      </div>`;
+    }
     return`<div style="background:var(--amber-bg);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px">
       <i class="ti ti-coin" style="font-size:16px;color:var(--amber-text)"></i>
-      <span style="font-size:13px;color:var(--amber-text);flex:1">${cred&&!cvOk(cred)?'Tus créditos vencieron.':'Sin créditos activos.'} Comprá un paquete para reservar.</span>
-      <button class="btn btn-sm" style="background:var(--amber);color:#000;border:none;font-weight:700" onclick="sw('creditos')">Ver paquetes</button>
+      <span style="font-size:13px;color:var(--amber-text);flex:1">${cred&&!cvOk(cred)&&!startFuture?'Tus créditos vencieron.':'Sin créditos activos.'} Hablá con el administrador.</span>
     </div>`;
   }
   return`<div style="background:var(--accent-dim);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px;border:1px solid rgba(0,170,255,0.2)">
@@ -959,14 +972,31 @@ async function doResetPwd(){
 function openAsgn(dni){
   G.asgnTarget=dni;G.asgnPkg=null;
   const u=getU(dni);
-  document.getElementById('asgn-desc').textContent=`${u?u.nom+' '+u.ape:dni} · 30 días de vigencia desde hoy`;
+  const c=getCred(dni);
+  document.getElementById('asgn-desc').textContent=`${u?u.nom+' '+u.ape:dni}${c&&cvOk(c)?' · Créditos actuales: '+c.rem+' (vencen '+fdate(c.exp)+')':''}`;
   const grid=document.getElementById('asgn-pkgs');
   grid.innerHTML=PKGS.map(p=>`<div class="pkg-card" id="apk-${p.c}" onclick="selAPkg(${p.c})">
     <div style="flex:1"><div class="pkg-name">${p.c} créditos${p.pop?' <span class="bdg bdg-ok">Más elegido</span>':''}</div><div style="font-size:12px;color:var(--text2)">${p.l}</div></div>
     <div class="pkg-price">${fp(p.p)}</div>
     <i class="ti ti-circle" id="apkck-${p.c}" style="font-size:20px;color:var(--text3)"></i>
   </div>`).join('');
+  // Set date input to today
+  const today=ds(new Date());
+  const dateEl=document.getElementById('asgn-start');
+  dateEl.value=today;
+  updateExpPreview();
+  dateEl.addEventListener('input',updateExpPreview);
   document.getElementById('asgn-modal').classList.add('open');
+}
+
+function updateExpPreview(){
+  const val=document.getElementById('asgn-start')?.value;
+  const prev=document.getElementById('asgn-exp-preview');
+  if(!prev)return;
+  if(!val){prev.textContent='';return}
+  const start=new Date(val+'T00:00:00');
+  const exp=addD(start,30);
+  prev.textContent=`Vence el ${fdate(exp.toISOString())} (${exp.toLocaleDateString('es-AR')})`;
 }
 
 function selAPkg(n){
@@ -983,8 +1013,16 @@ function closeAsgn(){document.getElementById('asgn-modal').classList.remove('ope
 
 async function doAsgn(){
   if(!G.asgnPkg||!G.asgnTarget)return;
-  await setCred(G.asgnTarget,{total:G.asgnPkg,rem:G.asgnPkg,exp:addD(new Date(),30).toISOString()});
+  const val=document.getElementById('asgn-start')?.value;
+  if(!val){alert('Elegí una fecha de inicio');return}
+  const start=new Date(val+'T00:00:00');
+  const exp=addD(start,30);
+  await setCred(G.asgnTarget,{total:G.asgnPkg,rem:G.asgnPkg,exp:exp.toISOString(),start:start.toISOString()});
   closeAsgn();render();
+  const toast=document.createElement('div');
+  toast.textContent=`✓ ${G.asgnPkg} créditos asignados · vencen el ${fdate(exp.toISOString())}`;
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
+  document.body.appendChild(toast);setTimeout(()=>toast.remove(),3500);
 }
 
 function pgAMsg(){
