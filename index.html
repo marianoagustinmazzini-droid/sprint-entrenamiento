@@ -229,11 +229,17 @@ function avc(n){let h=0;for(const c of(n||''))h=(h*31+c.charCodeAt(0))%AVC.lengt
 function addD(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r}
 function fdate(d){const t=new Date(d);return`${t.getDate()} de ${MO[t.getMonth()]}`}
 function fdt(d){const t=new Date(d);return`${t.getDate()} ${MO[t.getMonth()].slice(0,3)} · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
-function cvOk(c){return c&&c.rem>0&&new Date()<=new Date(c.exp)&&(!c.start||new Date()>=new Date(c.start))}
+function cvOk(c){
+  if(!c||c.rem<=0)return false;
+  const now=new Date();
+  if(now>new Date(c.exp))return false;
+  if(c.start&&now<new Date(c.start))return false;
+  return true;
+}
 
 // ── USER STORE ──
-async function getUsers(){const r=await sb('users');const m={};(r||[]).forEach(u=>m[u.dni]=u);return m}
-async function getU(dni){const r=await sb('users','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return r&&r[0]?r[0]:null}
+// Async versions only used internally by loadCache
+async function _fetchUsers(){const r=await sb('users');const m={};(r||[]).forEach(u=>m[u.dni]=u);return m}
 async function saveU(u){await sb('users','POST',u)}
 
 // ── CREDITS STORE ──
