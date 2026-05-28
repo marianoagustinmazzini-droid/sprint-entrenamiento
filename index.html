@@ -197,14 +197,25 @@ const PKGS=[
 const AVC=[['#1a3a52','#00AAFF'],['#1a2e52','#4DA6FF'],['#2a1a52','#8B7FFF'],['#521a2a','#FF6B9D'],['#1a4030','#4DFFB8'],['#3a2a00','#FFB74D']];
 const ADM_DNI='admin', ADM_PASS='gym2024';
 
-// Storage helpers
+const SB_URL='https://tpncnzwqygymxbjqvosj.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwbmNuendxeWd5bXhianF2b3NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5MDA4MTIsImV4cCI6MjA5NTQ3NjgxMn0.IS4QGHUsTH3VCrLoP7SiIK89wYVCyvdRWJVG4_WEksI';
+
+async function sb(table,method='GET',body=null,query=''){
+  const res=await fetch(`${SB_URL}/rest/v1/${table}${query}`,{
+    method,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':method==='POST'?'resolution=merge-duplicates':''},
+    body:body?JSON.stringify(body):null
+  });
+  if(method==='DELETE'||res.status===204)return null;
+  return res.json();
+}
+
+// Storage helpers (localStorage solo para sesión)
 function _ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function _set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
-function _del(k){try{localStorage.removeItem(k)}catch(e){}}
 
 // Data helpers
 function ds(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
-function sk(date,h){return`gym_slot_${date}_${h}`}
+function sk(date,h){return`${date}_${h}`}
 function fp(n){return'$'+n.toLocaleString('es-AR')}
 function ini(n){const p=(n||'').trim().split(' ');return((p[0]?.[0]||'')+(p[1]?.[0]||'')).toUpperCase()}
 function avc(n){let h=0;for(const c of(n||''))h=(h*31+c.charCodeAt(0))%AVC.length;return AVC[Math.abs(h)%AVC.length]}
@@ -213,67 +224,61 @@ function fdate(d){const t=new Date(d);return`${t.getDate()} de ${MO[t.getMonth()
 function fdt(d){const t=new Date(d);return`${t.getDate()} ${MO[t.getMonth()].slice(0,3)} · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
 function cvOk(c){return c&&c.rem>0&&new Date()<=new Date(c.exp)}
 
-// User store
-function getUsers(){const s=_ls('gym_users');return s?JSON.parse(s):{}}
-function saveUsers(u){_set('gym_users',JSON.stringify(u))}
-function getU(dni){return getUsers()[dni]||null}
-function saveU(u){const all=getUsers();all[u.dni]=u;saveUsers(all)}
+// ── USER STORE ──
+async function getUsers(){const r=await sb('users');const m={};(r||[]).forEach(u=>m[u.dni]=u);return m}
+async function getU(dni){const r=await sb('users','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return r&&r[0]?r[0]:null}
+async function saveU(u){await sb('users','POST',u)}
 
-// Messages store (broadcast - admin only)
-function getMsgs(){const s=_ls('gym_msgs');return s?JSON.parse(s):[]}
-function saveMsgs(m){_set('gym_msgs',JSON.stringify(m))}
+// ── CREDITS STORE ──
+async function getCred(dni){const r=await sb('credits','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return r&&r[0]?r[0]:null}
+async function setCred(dni,o){await sb('credits','POST',{dni,...o})}
 
-// DM store: gym_dm_SENDER_RECIPIENT -> [{id,from,to,body,date}]
-// Conversation key: sorted pair of DNIs joined by _
-function dmKey(a,b){return'gym_dm_'+[a,b].sort().join('_')}
-function getDMs(a,b){const s=_ls(dmKey(a,b));return s?JSON.parse(s):[]}
-function saveDMs(a,b,msgs){_set(dmKey(a,b),JSON.stringify(msgs))}
-function sendDM(fromDni,toDni,body){
-  const msgs=getDMs(fromDni,toDni);
-  msgs.push({id:Date.now().toString(),from:fromDni,to:toDni,body,date:new Date().toISOString()});
-  saveDMs(fromDni,toDni,msgs);
+// ── SLOT STORE ──
+async function getSlot(k){const r=await sb('slots','GET',null,`?key=eq.${encodeURIComponent(k)}`);return r&&r[0]?JSON.parse(r[0].names):[]}
+async function saveSlot(k,names){await sb('slots','POST',{key:k,names:JSON.stringify(names)})}
+
+// ── MESSAGES STORE (broadcast) ──
+async function getMsgs(){return(await sb('messages','GET',null,'?order=date.desc'))||[]}
+async function saveMsgs(msgs){/* replaced by individual ops */}
+
+// ── READ RECEIPTS ──
+async function getRead(dni){const r=await sb('read_msgs','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return new Set((r||[]).map(x=>x.msg_id))}
+async function markRead(dni,id){await sb('read_msgs','POST',{dni,msg_id:id})}
+
+// ── DM STORE ──
+async function getDMs(a,b){
+  const [s1,s2]=[encodeURIComponent(a),encodeURIComponent(b)];
+  const r=await sb('dms','GET',null,`?or=(and(from_dni.eq.${s1},to_dni.eq.${s2}),and(from_dni.eq.${s2},to_dni.eq.${s1}))&order=date.asc`);
+  return r||[];
 }
-// Get all conversation partners for a DNI
-function getConvPartners(dni){
-  const keys=[];
-  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('gym_dm_'))keys.push(k)}
+async function sendDM(fromDni,toDni,body){
+  await sb('dms','POST',{id:Date.now().toString(),from_dni:fromDni,to_dni:toDni,body,date:new Date().toISOString()});
+}
+async function getConvPartners(dni){
+  const r=await sb('dms','GET',null,`?or=(from_dni.eq.${encodeURIComponent(dni)},to_dni.eq.${encodeURIComponent(dni)})`);
   const partners=new Set();
-  keys.forEach(k=>{
-    const pair=k.replace('gym_dm_','').split('_');
-    if(pair.includes(dni))pair.forEach(p=>{if(p!==dni)partners.add(p)});
-  });
+  (r||[]).forEach(m=>{if(m.from_dni!==dni)partners.add(m.from_dni);if(m.to_dni!==dni)partners.add(m.to_dni);});
   return[...partners];
 }
-// Unread DMs for a user
-function unreadDMs(myDni){
-  const partners=getConvPartners(myDni);
+async function markDMsReadDB(myDni,partnerDni){
+  await sb('dm_read','POST',{dni:myDni,partner:partnerDni,last_read:new Date().toISOString()});
+}
+async function getDMLastRead(myDni,partnerDni){
+  const r=await sb('dm_read','GET',null,`?dni=eq.${encodeURIComponent(myDni)}&partner=eq.${encodeURIComponent(partnerDni)}`);
+  return r&&r[0]?r[0].last_read:'0';
+}
+async function unreadDMs(myDni){
+  const partners=await getConvPartners(myDni);
   let count=0;
-  partners.forEach(p=>{
-    const msgs=getDMs(myDni,p);
-    const readKey='gym_dmread_'+myDni+'_'+p;
-    const lastRead=_ls(readKey)||'0';
-    msgs.forEach(m=>{if(m.to===myDni&&m.date>lastRead)count++});
-  });
-  // also check broadcast
-  const bMsgs=getMsgs(),bRead=getRead(myDni);
-  bMsgs.forEach(m=>{if(!bRead.has(m.id))count++});
+  for(const p of partners){
+    const msgs=await getDMs(myDni,p);
+    const lastRead=await getDMLastRead(myDni,p);
+    msgs.forEach(m=>{if(m.to_dni===myDni&&m.date>lastRead)count++;});
+  }
+  const bMsgs=await getMsgs(),bRead=await getRead(myDni);
+  bMsgs.forEach(m=>{if(!bRead.has(m.id))count++;});
   return count;
 }
-function markDMsRead(myDni,partnerDni){
-  _set('gym_dmread_'+myDni+'_'+partnerDni,new Date().toISOString());
-}
-
-// Credits store
-function getCred(dni){const s=_ls('gym_cred_'+dni);return s?JSON.parse(s):null}
-function setCred(dni,o){_set('gym_cred_'+dni,JSON.stringify(o))}
-
-// Read receipts
-function getRead(dni){const s=_ls('gym_read_'+dni);return s?new Set(JSON.parse(s)):new Set()}
-function markRead(dni,id){const r=getRead(dni);r.add(id);_set('gym_read_'+dni,JSON.stringify([...r]))}
-
-// Slot store
-function getSlot(k){const s=_ls(k);return s?JSON.parse(s):[]}
-function saveSlot(k,names){_set(k,JSON.stringify(names))}
 
 // Week dates
 function getWDates(){
@@ -286,19 +291,107 @@ function getWDates(){
 // Global state
 const G={user:null,wk:0,day:null,panels:new Set(),tab:'turnos',atab:'turnos',selPkg:null,asgnTarget:null,asgnPkg:null,dmWith:null,newDmTarget:null,resetTarget:null};
 
-// Auto-login
-function tryAutoLogin(){
+// Cache
+const C={users:{},slots:{},credits:{},msgs:[],dms:{},dmread:{},read:{}};
+
+// Load all data into cache
+async function loadCache(){
+  const [users,slots,msgs,dms,dmread,credits,read]=await Promise.all([
+    sb('users'),sb('slots'),sb('messages'),sb('dms'),sb('dm_read'),sb('credits'),sb('read_msgs')
+  ]);
+  C.users={};(users||[]).forEach(u=>C.users[u.dni]=u);
+  C.slots={};(slots||[]).forEach(s=>C.slots[s.key]=JSON.parse(s.names||'[]'));
+  C.msgs=(msgs||[]).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  C.dms=(dms||[]);
+  C.dmread={};(dmread||[]).forEach(r=>C.dmread[r.dni+'_'+r.partner]=r.last_read);
+  C.credits={};(credits||[]).forEach(c=>C.credits[c.dni]=c);
+  C.read={};(read||[]).forEach(r=>{if(!C.read[r.dni])C.read[r.dni]=new Set();C.read[r.dni].add(r.msg_id);});
+}
+
+// Sync helpers (use cache)
+function getUsers(){return C.users}
+function getU(dni){return C.users[dni]||null}
+function getCred(dni){return C.credits[dni]||null}
+function getMsgs(){return C.msgs}
+function getSlot(k){return C.slots[k]||[]}
+function getRead(dni){return C.read[dni]||new Set()}
+function getDMsSync(a,b){return C.dms.filter(m=>(m.from_dni===a&&m.to_dni===b)||(m.from_dni===b&&m.to_dni===a)).sort((x,y)=>new Date(x.date)-new Date(y.date))}
+function getConvPartnersSync(dni){const s=new Set();C.dms.forEach(m=>{if(m.from_dni===dni)s.add(m.to_dni);if(m.to_dni===dni)s.add(m.from_dni)});return[...s]}
+function getDMLastReadSync(myDni,partnerDni){return C.dmread[myDni+'_'+partnerDni]||'0'}
+function unreadDMsSync(myDni){
+  let count=0;
+  const partners=getConvPartnersSync(myDni);
+  partners.forEach(p=>{const lr=getDMLastReadSync(myDni,p);getDMsSync(myDni,p).forEach(m=>{if(m.to_dni===myDni&&m.date>lr)count++;});});
+  const bRead=getRead(myDni);getMsgs().forEach(m=>{if(!bRead.has(m.id))count++;});
+  return count;
+}
+
+// Write + update cache
+async function saveU(u){
+  C.users[u.dni]=u;
+  await sb('users','POST',u);
+}
+async function setCred(dni,o){
+  C.credits[dni]={dni,...o};
+  await sb('credits','POST',{dni,...o});
+}
+async function saveSlotDB(k,names){
+  C.slots[k]=names;
+  await sb('slots','POST',{key:k,names:JSON.stringify(names)});
+}
+async function markReadDB(dni,id){
+  if(!C.read[dni])C.read[dni]=new Set();
+  C.read[dni].add(id);
+  await sb('read_msgs','POST',{dni,msg_id:id});
+}
+async function sendDMDB(fromDni,toDni,body){
+  const msg={id:Date.now().toString(),from_dni:fromDni,to_dni:toDni,body,date:new Date().toISOString()};
+  C.dms.push(msg);
+  await sb('dms','POST',msg);
+}
+async function markDMsReadDB(myDni,partnerDni){
+  const v=new Date().toISOString();
+  C.dmread[myDni+'_'+partnerDni]=v;
+  await sb('dm_read','POST',{dni:myDni,partner:partnerDni,last_read:v});
+}
+async function saveMsgDB(msg){
+  C.msgs.unshift(msg);
+  await sb('messages','POST',msg);
+}
+async function delMsgDB(id){
+  C.msgs=C.msgs.filter(m=>m.id!==id);
+  await sb('messages','DELETE',null,`?id=eq.${id}`);
+}
+async function saveUsers(users){/* no-op, individual saveU used */}
+
+// Session
+async function tryAutoLogin(){
   const s=_ls('gym_sess');if(!s)return;
   const{dni,rem}=JSON.parse(s);if(!rem)return;
   if(dni===ADM_DNI){G.user={isAdmin:true,name:'Administrador'};return}
   const u=getU(dni);if(u)G.user=u;
 }
-tryAutoLogin();
 
 // ─── RENDER ROOT ───
 function render(){
   document.getElementById('root').innerHTML=G.user?renderApp():renderLogin();
 }
+
+async function reloadAndRender(){
+  showLoading();
+  await loadCache();
+  if(!G.user){const s=_ls('gym_sess');if(s){const{dni,rem}=JSON.parse(s);if(rem){if(dni===ADM_DNI)G.user={isAdmin:true,name:'Administrador'};else{const u=getU(dni);if(u)G.user=u;}}}}
+  render();
+}
+
+function showLoading(){
+  document.getElementById('root').innerHTML=`<div style="text-align:center;padding:4rem;color:var(--text3)"><i class="ti ti-loader-2" style="font-size:32px;display:block;margin:0 auto 12px;animation:spin 1s linear infinite"></i>Cargando...</div>`;
+}
+
+// Add spinner animation
+const spinStyle=document.createElement('style');
+spinStyle.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(spinStyle);
 
 // ─── LOGIN ───
 function renderLogin(){
@@ -349,7 +442,7 @@ function regForm(){
 function showReg(){document.getElementById('lview').innerHTML=regForm()}
 function showLogin(){document.getElementById('lview').innerHTML=loginForm()}
 
-function doLogin(){
+async function doLogin(){
   const dni=(document.getElementById('l-dni').value||'').trim();
   const pass=(document.getElementById('l-pass').value||'').trim();
   const rem=document.getElementById('l-rem').checked;
@@ -357,17 +450,17 @@ function doLogin(){
   if(!dni||!pass){errEl.textContent='Completá todos los campos';return}
   if(dni===ADM_DNI&&pass===ADM_PASS){
     G.user={isAdmin:true,name:'Administrador'};
-    rem?_set('gym_sess',JSON.stringify({dni:ADM_DNI,rem:true})):_del('gym_sess');
+    rem?_set('gym_sess',JSON.stringify({dni:ADM_DNI,rem:true})):localStorage.removeItem('gym_sess');
     G.tab='turnos';render();return;
   }
   const u=getU(dni);
   if(!u||u.pass!==pass){errEl.textContent='DNI o contraseña incorrectos';return}
   G.user=u;
-  rem?_set('gym_sess',JSON.stringify({dni,rem:true})):_del('gym_sess');
+  rem?_set('gym_sess',JSON.stringify({dni,rem:true})):localStorage.removeItem('gym_sess');
   G.tab='turnos';render();
 }
 
-function doReg(){
+async function doReg(){
   const nom=(document.getElementById('r-nom').value||'').trim();
   const ape=(document.getElementById('r-ape').value||'').trim();
   const dni=(document.getElementById('r-dni').value||'').trim();
@@ -379,18 +472,19 @@ function doReg(){
   if(pass.length<6){errEl.textContent='La contraseña debe tener al menos 6 caracteres';return}
   if(!/^\S+@\S+\.\S+$/.test(mail)){errEl.textContent='Email inválido';return}
   if(getU(dni)){errEl.textContent='Ya existe una cuenta con ese DNI';return}
+  errEl.textContent='Creando cuenta...';
   const u={dni,nom,ape,tel,mail,pass,name:`${nom} ${ape}`,created:new Date().toISOString()};
-  saveU(u);G.user=u;_del('gym_sess');G.tab='turnos';render();
+  await saveU(u);G.user=u;localStorage.removeItem('gym_sess');G.tab='turnos';render();
 }
 
-function logout(){G.user=null;G.wk=0;G.day=null;G.panels.clear();G.tab='turnos';G.atab='turnos';_del('gym_sess');render()}
+function logout(){G.user=null;G.wk=0;G.day=null;G.panels.clear();G.tab='turnos';G.atab='turnos';localStorage.removeItem('gym_sess');render()}
 
 // ─── APP SHELL ───
 function renderApp(){return G.user.isAdmin?renderAdmin():renderUser()}
 
 // ─── USER APP ───
 function renderUser(){
-  const unread=unreadDMs(G.user.dni);
+  const unread=unreadDMsSync(G.user.dni);
   const cred=getCred(G.user.dni);
   const av=avc(G.user.name);
   const tabs=[
@@ -491,17 +585,17 @@ function selDay(d){G.day=d;G.panels.clear();render()}
 function chW(d){G.wk+=d;G.day=null;G.panels.clear();render()}
 function toggleP(k){G.panels.has(k)?G.panels.delete(k):G.panels.add(k);render()}
 
-function join(k,h){
+async function join(k,h){
   const names=getSlot(k);if(names.includes(G.user.name))return;
   const cred=getCred(G.user.dni);if(!cvOk(cred))return;
-  names.push(G.user.name);saveSlot(k,names);
-  cred.rem--;setCred(G.user.dni,cred);G.panels.add(k);render();
+  names.push(G.user.name);await saveSlotDB(k,names);
+  cred.rem--;await setCred(G.user.dni,cred);G.panels.add(k);render();
 }
 
-function leave(k){
-  const names=getSlot(k).filter(n=>n!==G.user.name);saveSlot(k,names);
+async function leave(k){
+  const names=getSlot(k).filter(n=>n!==G.user.name);await saveSlotDB(k,names);
   const cred=getCred(G.user.dni);
-  if(cred){cred.rem=Math.min(cred.total,cred.rem+1);setCred(G.user.dni,cred)}
+  if(cred){cred.rem=Math.min(cred.total,cred.rem+1);await setCred(G.user.dni,cred)}
   render();
 }
 
@@ -555,12 +649,12 @@ function pgMsgs(){
     const partnerDni=G.dmWith;
     const isAdmin=partnerDni===ADM_DNI;
     const partnerName=isAdmin?'Administrador':(getU(partnerDni)?.name||partnerDni);
-    const msgs=getDMs(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
-    markDMsRead(myDni,partnerDni);
+    const msgs=getDMsSync(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    markDMsReadDB(myDni,partnerDni);
     const bubbles=msgs.length===0
       ?`<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">Todavía no hay mensajes. ¡Empezá la conversación!</div>`
       :msgs.map(m=>{
-        const mine=m.from===myDni;
+        const mine=m.from_dni===myDni;
         const av2=mine?avc(myName):avc(partnerName);
         return`<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
           <div class="av" style="width:28px;height:28px;font-size:10px;flex-shrink:0;background:${av2[0]};color:${av2[1]}">${ini(mine?myName:partnerName)}</div>
@@ -589,11 +683,11 @@ function pgMsgs(){
   const convCards=allPartners.map(p=>{
     const isAdmin=p===ADM_DNI;
     const pName=isAdmin?'Administrador':(getU(p)?.name||p);
-    const msgs=getDMs(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const msgs=getDMsSync(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
     const last=msgs[0];
     const readKey='gym_dmread_'+myDni+'_'+p;
     const lastRead=_ls(readKey)||'0';
-    const hasUnread=msgs.some(m=>m.to===myDni&&m.date>lastRead);
+    const hasUnread=msgs.some(m=>m.to_dni===myDni&&m.date>lastRead);
     const av2=isAdmin?null:avc(pName);
     return`<div class="mc${hasUnread?' unread':''}" onclick="G.dmWith='${p}';render()" style="display:flex;align-items:center;gap:12px;cursor:pointer">
       <div class="av" style="width:38px;height:38px;font-size:13px;background:${isAdmin?'#1a3a52':av2[0]};color:${isAdmin?'#00AAFF':av2[1]}">${isAdmin?'AD':ini(pName)}</div>
@@ -603,7 +697,7 @@ function pgMsgs(){
           ${isAdmin?'<span class="bdg bdg-new" style="font-size:10px">Admin</span>':''}
           ${hasUnread?'<span class="ndot" style="margin-left:auto"></span>':''}
         </div>
-        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from===myDni?'Vos: ':''}${last.body}</div>`:'<div style="font-size:12px;color:var(--text3);font-style:italic;margin-top:2px">Iniciá la conversación</div>'}
+        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from_dni===myDni?'Vos: ':''}${last.body}</div>`:'<div style="font-size:12px;color:var(--text3);font-style:italic;margin-top:2px">Iniciá la conversación</div>'}
       </div>
       <i class="ti ti-chevron-right" style="font-size:14px;color:var(--text3)"></i>
     </div>`;
@@ -639,10 +733,10 @@ function pgMsgs(){
   ${convCards.length===0&&bMsgs.length===0?`<div class="empty-state"><i class="ti ti-message-off" style="font-size:32px;display:block;margin:0 auto 12px"></i>Sin mensajes todavía.</div>`:''}`;
 }
 
-function doSendDM(toDni){
+async function doSendDM(toDni){
   const body=(document.getElementById('dm-body')?.value||'').trim();
   if(!body)return;
-  sendDM(G.user.dni,toDni,body);
+  await sendDMDB(G.user.dni,toDni,body);
   render();
 }
 
@@ -652,16 +746,15 @@ function startNewDM(){
   G.dmWith=sel.value;render();
 }
 
-function rdMsg(id){markRead(G.user.dni,id);render()}
+async function rdMsg(id){await markReadDB(G.user.dni,id);render()}
 
 // ─── ADMIN APP ───
 function renderAdmin(){
   // Count unread DMs for admin
-  const admUnread=getConvPartners(ADM_DNI).reduce((acc,p)=>{
-    const readKey='gym_dmread_'+ADM_DNI+'_'+p;
-    const lastRead=_ls(readKey)||'0';
-    const msgs=getDMs(ADM_DNI,p);
-    return acc+msgs.filter(m=>m.to===ADM_DNI&&m.date>lastRead).length;
+  const admUnread=getConvPartnersSync(ADM_DNI).reduce((acc,p)=>{
+    const lastRead=getDMLastReadSync(ADM_DNI,p);
+    const msgs=getDMsSync(ADM_DNI,p);
+    return acc+msgs.filter(m=>m.to_dni===ADM_DNI&&m.date>lastRead).length;
   },0);
   const tabs=[
     {id:'turnos',ico:'ti-calendar',lbl:'Turnos'},
@@ -738,10 +831,10 @@ function pgAT(){
   ${sl}`;
 }
 
-function admRm(k,name){
-  const names=getSlot(k).filter(n=>n!==name);saveSlot(k,names);
+async function admRm(k,name){
+  const names=getSlot(k).filter(n=>n!==name);await saveSlotDB(k,names);
   const u=Object.values(getUsers()).find(u=>u.name===name);
-  if(u){const c=getCred(u.dni);if(c){c.rem=Math.min(c.total,c.rem+1);setCred(u.dni,c)}}
+  if(u){const c=getCred(u.dni);if(c){c.rem=Math.min(c.total,c.rem+1);await setCred(u.dni,c)}}
   render();
 }
 
@@ -786,13 +879,11 @@ function closeResetPwd(){
   G.resetTarget=null;
 }
 
-function doResetPwd(){
+async function doResetPwd(){
   if(!G.resetTarget)return;
-  const users=getUsers();
-  const u=users[G.resetTarget];
-  if(u){u.pass=G.resetTarget;saveUsers(users)}
+  const u=getU(G.resetTarget);
+  if(u){u.pass=G.resetTarget;await saveU(u)}
   closeResetPwd();
-  // Show brief confirmation
   const toast=document.createElement('div');
   toast.textContent='✓ Contraseña reseteada al DNI del miembro';
   toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
@@ -819,15 +910,15 @@ function selAPkg(n){
     const el=document.getElementById('apk-'+p.c);
     const ck=document.getElementById('apkck-'+p.c);
     if(el)el.classList.toggle('sel',p.c===n);
-    if(ck){ck.className=p.c===n?'ti ti-circle-check':'ti ti-circle';ck.style.color=p.c===n?'var(--green)':'var(--text3)'}
+    if(ck){ck.className=p.c===n?'ti ti-circle-check':'ti ti-circle';ck.style.color=p.c===n?'var(--accent)':'var(--text3)'}
   });
 }
 
 function closeAsgn(){document.getElementById('asgn-modal').classList.remove('open')}
 
-function doAsgn(){
+async function doAsgn(){
   if(!G.asgnPkg||!G.asgnTarget)return;
-  setCred(G.asgnTarget,{total:G.asgnPkg,rem:G.asgnPkg,exp:addD(new Date(),30).toISOString()});
+  await setCred(G.asgnTarget,{total:G.asgnPkg,rem:G.asgnPkg,exp:addD(new Date(),30).toISOString()});
   closeAsgn();render();
 }
 
@@ -839,12 +930,12 @@ function pgAMsg(){
     const partnerDni=G.dmWith;
     const partnerUser=getU(partnerDni);
     const partnerName=partnerUser?partnerUser.name:partnerDni;
-    const msgs=getDMs(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
-    markDMsRead(myDni,partnerDni);
+    const msgs=getDMsSync(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    markDMsReadDB(myDni,partnerDni);
     const bubbles=msgs.length===0
       ?`<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">Todavía no hay mensajes.</div>`
       :msgs.map(m=>{
-        const mine=m.from===myDni;
+        const mine=m.from_dni===myDni;
         return`<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
           <div class="av" style="width:28px;height:28px;font-size:10px;flex-shrink:0;background:${mine?'#1a3a52':avc(partnerName)[0]};color:${mine?'#00AAFF':avc(partnerName)[1]}">${mine?'AD':ini(partnerName)}</div>
           <div style="max-width:72%">
@@ -867,19 +958,19 @@ function pgAMsg(){
 
   // Admin inbox: all members who wrote to admin
   const users=Object.values(getUsers());
-  const dmPartners=users.filter(u=>getDMs(myDni,u.dni).length>0||getConvPartners(u.dni).includes(myDni));
+  const dmPartners=users.filter(u=>getDMsSync(myDni,u.dni).length>0||getConvPartners(u.dni).includes(myDni));
   // Also collect anyone who has sent a DM to admin
   const allPartners=new Set();
-  users.forEach(u=>{if(getDMs(myDni,u.dni).length>0)allPartners.add(u.dni)});
-  getConvPartners(myDni).forEach(p=>allPartners.add(p));
+  users.forEach(u=>{if(getDMsSync(myDni,u.dni).length>0)allPartners.add(u.dni)});
+  getConvPartnersSync(myDni).forEach(p=>allPartners.add(p));
 
   const inboxCards=[...allPartners].map(p=>{
     const u=getU(p);if(!u)return'';
-    const msgs=getDMs(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const msgs=getDMsSync(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
     const last=msgs[0];
     const readKey='gym_dmread_'+myDni+'_'+p;
     const lastRead=_ls(readKey)||'0';
-    const hasUnread=msgs.some(m=>m.to===myDni&&m.date>lastRead);
+    const hasUnread=msgs.some(m=>m.to_dni===myDni&&m.date>lastRead);
     const av=avc(u.name);
     return`<div class="mc${hasUnread?' unread':''}" onclick="G.dmWith='${p}';render()" style="display:flex;align-items:center;gap:12px;cursor:pointer">
       <div class="av" style="width:38px;height:38px;font-size:13px;background:${av[0]};color:${av[1]}">${ini(u.name)}</div>
@@ -888,7 +979,7 @@ function pgAMsg(){
           <span style="font-size:14px;font-weight:600">${u.name}</span>
           ${hasUnread?'<span class="ndot" style="margin-left:auto"></span>':''}
         </div>
-        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from===myDni?'Vos: ':''}${last.body}</div>`:''}
+        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from_dni===myDni?'Vos: ':''}${last.body}</div>`:''}
       </div>
       <i class="ti ti-chevron-right" style="font-size:14px;color:var(--text3)"></i>
     </div>`;
@@ -933,26 +1024,38 @@ function pgAMsg(){
 function doAdmSendDM(toDni){
   const body=(document.getElementById('dm-body')?.value||'').trim();
   if(!body)return;
-  sendDM(ADM_DNI,toDni,body);
+  sendDMDB(ADM_DNI,toDni,body);
   render();
 }
 
-function sendMsg(){
+async function doAdmSendDM(toDni){
+  const body=(document.getElementById('dm-body')?.value||'').trim();
+  if(!body)return;
+  await sendDMDB(ADM_DNI,toDni,body);
+  render();
+}
+
+async function sendMsg(){
   const t=(document.getElementById('mtitle').value||'').trim();
   const b=(document.getElementById('mbody').value||'').trim();
   if(!t||!b){document.getElementById('merr').textContent='Completá el título y el mensaje';return}
-  const msgs=getMsgs();
-  msgs.push({id:Date.now().toString(),title:t,body:b,date:new Date().toISOString()});
-  saveMsgs(msgs);render();
+  await saveMsgDB({id:Date.now().toString(),title:t,body:b,date:new Date().toISOString()});
+  render();
 }
 
-function delMsg(id){saveMsgs(getMsgs().filter(m=>m.id!==id));render()}
+async function delMsg(id){await delMsgDB(id);render()}
 
 // ─── INIT ───
-const t=new Date(),tdow=t.getDay();
-if(SCH[tdow])G.day=ds(t);
-else{const wd=getWDates().find(d=>{const dw=d.getDay();return SCH[dw]&&d>=t});if(wd)G.day=ds(wd)}
-render();
+(async()=>{
+  showLoading();
+  await loadCache();
+  const s=_ls('gym_sess');
+  if(s){const{dni,rem}=JSON.parse(s);if(rem){if(dni===ADM_DNI)G.user={isAdmin:true,name:'Administrador'};else{const u=getU(dni);if(u)G.user=u;}}}
+  const t=new Date(),tdow=t.getDay();
+  if(SCH[tdow])G.day=ds(t);
+  else{const wd=getWDates().find(d=>{const dw=d.getDay();return SCH[dw]&&d>=t});if(wd)G.day=ds(wd)}
+  render();
+})();
 </script>
 </body>
 </html>
