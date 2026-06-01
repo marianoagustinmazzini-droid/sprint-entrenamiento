@@ -1,5 +1,1169 @@
 <!DOCTYPE html>
+<html lang="es"><!DOCTYPE html>
 <html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sprint Entrenamiento · Turnos</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.x/dist/tabler-icons.min.css"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --accent: #00AAFF;
+  --accent-dim: rgba(0,170,255,0.15);
+  --accent-dark: #0080CC;
+  --amber: #F59E0B; --amber-bg: rgba(245,158,11,0.12); --amber-text: #F59E0B;
+  --red: #EF4444; --red-bg: rgba(239,68,68,0.12); --red-text: #EF4444;
+  --green: #10B981; --green-bg: rgba(16,185,129,0.12); --green-text: #10B981;
+  --bg: #0A0A0A; --bg2: #141414; --bg3: #1C1C1C;
+  --text: #F0F0F0; --text2: #888; --text3: #555;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --radius: 8px; --radius-lg: 12px;
+  --font: 'Barlow', system-ui, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scrollbar-color:var(--bg3) var(--bg)}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;min-height:100vh}
+.app{max-width:680px;margin:0 auto;padding:24px 16px 60px}
+input,select,textarea{font-family:var(--font);font-size:14px;color:var(--text);background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 12px;width:100%;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+input[type=checkbox]{width:auto;cursor:pointer;accent-color:var(--accent)}
+textarea{resize:vertical;min-height:80px}
+button{font-family:var(--font);cursor:pointer}
+::placeholder{color:var(--text3)}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.tbtn{padding:10px 16px;font-size:13px;font-weight:600;letter-spacing:.3px;color:var(--text2);background:transparent;border:none;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s;text-transform:uppercase}
+.tbtn.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tbtn:hover:not(.active){color:var(--text);background:var(--bg2)}
+
+/* Cards */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.25rem}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:var(--radius);font-size:14px;font-weight:600;border:none;transition:all .15s;font-family:var(--font)}
+.btn-p{background:var(--accent);color:#000}.btn-p:hover{background:#22BBFF;transform:translateY(-1px)}
+.btn-s{background:var(--bg3);color:var(--text2);border:1px solid var(--border2)}.btn-s:hover{background:#252525;color:var(--text)}
+.btn-d{background:transparent;color:var(--red-text);border:1px solid rgba(239,68,68,0.3)}.btn-d:hover{background:var(--red-bg)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-full{width:100%;justify-content:center}
+
+/* Form groups */
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text2);margin-bottom:6px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.err{font-size:12px;color:var(--red-text);margin-top:4px;min-height:16px}
+
+/* Badges */
+.bdg{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;letter-spacing:.3px}
+.bdg-ok{background:var(--green-bg);color:var(--green-text)}
+.bdg-warn{background:var(--amber-bg);color:var(--amber-text)}
+.bdg-danger{background:var(--red-bg);color:var(--red-text)}
+.bdg-gray{background:var(--bg3);color:var(--text2)}
+.bdg-new{background:var(--accent-dim);color:var(--accent)}
+
+/* Misc */
+.divider{border:none;border-top:1px solid var(--border);margin:1.25rem 0}
+.sbar{height:4px;background:var(--bg3);border-radius:3px;overflow:hidden}
+.sfill{height:100%;border-radius:3px;transition:width .3s}
+.sf-g{background:var(--green)}.sf-a{background:var(--amber)}.sf-r{background:var(--red)}
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0}
+.chip{display:flex;align-items:center;gap:7px;background:var(--bg2);border:1px solid var(--border);border-radius:20px;padding:5px 12px 5px 6px}
+.chip.me{border-color:var(--accent);background:var(--accent-dim)}
+.chip.me .chipn{color:var(--accent);font-weight:600}
+.chipn{font-size:13px}
+.espot{width:24px;height:24px;border-radius:50%;border:1.5px dashed var(--border2);display:inline-block;flex-shrink:0}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.875rem 1.25rem;margin-bottom:8px;cursor:pointer;transition:border-color .15s}
+.mc:hover{border-color:var(--border2)}
+.mc.unread{border-left:3px solid var(--accent);padding-left:calc(1.25rem - 2.5px)}
+
+/* Stats grid */
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:1.5rem}
+.stat{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);padding:.875rem}
+.slabel{font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.sval{font-size:24px;font-weight:700;color:var(--text)}
+
+/* Week nav */
+.wnav{display:flex;align-items:center;gap:12px;margin-bottom:1.5rem}
+.wlbl{font-size:14px;font-weight:600;flex:1}
+.wnbtn{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius);padding:6px 12px;font-size:13px;font-family:var(--font);color:var(--text2)}
+.wnbtn:hover{background:var(--bg3);color:var(--text)}
+
+/* Day grid */
+.dgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:1.5rem}
+.dtab{padding:9px 4px;border:1px solid var(--border);border-radius:var(--radius);text-align:center;cursor:pointer;transition:all .15s;background:var(--bg2)}
+.dtab:hover{border-color:var(--border2);background:var(--bg3)}
+.dtab.active{border:1.5px solid var(--accent);background:var(--accent-dim)}
+.dtab.active .dn,.dtab.active .dd{color:var(--accent)}
+.dtab.closed{opacity:.25;cursor:default;pointer-events:none}
+.dtab .dn{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px}
+.dtab .dd{font-size:16px;font-weight:700;line-height:1.3}
+
+/* Slot cards */
+.sc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:8px;transition:border-color .15s}
+.sc:hover{border-color:var(--border2)}
+.stop{padding:.875rem 1.25rem;display:flex;align-items:center;gap:12px}
+.stime{font-size:15px;font-weight:700;min-width:86px;font-family:'Barlow Condensed',sans-serif;letter-spacing:.3px}
+.smeta{flex:1}
+.apanel{border-top:1px solid var(--border);padding:10px 1.25rem;background:var(--bg);display:none}
+.apanel.open{display:block}
+.aptitle{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+
+/* Member rows */
+.mrow{display:flex;align-items:center;gap:12px;padding:.75rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:8px}
+
+/* Topbar */
+.topbar{display:flex;align-items:center;gap:10px;padding:0 0 1.25rem;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.tbn{flex:1;font-size:14px;font-weight:600}
+.tbm{font-size:12px;color:var(--text2)}
+.ndot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;margin-left:3px;vertical-align:middle;box-shadow:0 0 6px var(--red)}
+
+/* Modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);align-items:center;justify-content:center;z-index:999;backdrop-filter:blur(4px)}
+.modal-overlay.open{display:flex}
+.modal-box{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:1.5rem;width:380px;max-width:95vw}
+
+/* Package cards */
+.pkg-card{background:var(--bg);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:.875rem 1rem;margin-bottom:8px;cursor:pointer;transition:all .15s;display:flex;align-items:center;gap:12px}
+.pkg-card:hover{border-color:var(--accent);background:var(--bg2)}
+.pkg-card.sel{border:1.5px solid var(--accent);background:var(--accent-dim)}
+.pkg-name{font-size:15px;font-weight:600;flex:1}
+.pkg-price{font-size:15px;font-weight:700;color:var(--accent)}
+
+/* Misc */
+.section-head{font-size:16px;font-weight:700;margin-bottom:1rem;letter-spacing:.2px}
+.empty-state{text-align:center;padding:2.5rem;color:var(--text3)}
+
+/* Login */
+.login-wrap{max-width:380px;margin:2rem auto}
+.login-center{text-align:center;margin-bottom:1.75rem}
+.sprint-logo{display:block;margin:0 auto 16px;width:64px;height:64px}
+.sprint-wordmark{font-family:'Barlow Condensed',sans-serif;font-size:42px;font-weight:700;letter-spacing:4px;color:var(--text);line-height:1;text-transform:uppercase}
+.sprint-wordmark span{color:var(--accent)}
+.login-sub{font-size:13px;color:var(--text2);margin-top:6px;letter-spacing:.3px}
+.login-link{background:none;border:none;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer}
+.login-link:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="app" id="root"></div>
+
+<!-- Assign credits modal -->
+<div class="modal-overlay" id="asgn-modal">
+  <div class="modal-box">
+    <p style="font-size:16px;font-weight:700;margin-bottom:4px">Asignar créditos</p>
+    <p id="asgn-desc" style="font-size:13px;color:var(--text2);margin-bottom:1rem"></p>
+    <div id="asgn-pkgs"></div>
+    <hr class="divider"/>
+    <div class="fg">
+      <label>Fecha de inicio del paquete</label>
+      <input type="date" id="asgn-start" style="color:var(--text)"/>
+      <div style="font-size:12px;color:var(--text3);margin-top:5px">El vencimiento se calculará 30 días después de esta fecha.</div>
+    </div>
+    <div id="asgn-exp-preview" style="font-size:13px;color:var(--accent);margin-bottom:12px;min-height:18px"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn btn-s" style="flex:1" onclick="closeAsgn()">Cancelar</button>
+      <button class="btn btn-p" style="flex:1" onclick="doAsgn()"><i class="ti ti-check"></i>Asignar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Reset password modal -->
+<div class="modal-overlay" id="reset-modal">
+  <div class="modal-box">
+    <p style="font-size:16px;font-weight:700;margin-bottom:4px">Resetear contraseña</p>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem" id="reset-name"></p>
+    <div style="background:var(--amber-bg);border:1px solid rgba(245,158,11,0.25);border-radius:var(--radius);padding:12px 14px;margin-bottom:1.25rem;display:flex;gap:10px;align-items:flex-start">
+      <i class="ti ti-alert-triangle" style="font-size:16px;color:var(--amber-text);flex-shrink:0;margin-top:1px"></i>
+      <div>
+        <div style="font-size:13px;font-weight:600;color:var(--amber-text);margin-bottom:2px">La contraseña se reseteará al DNI del miembro</div>
+        <div style="font-size:12px;color:var(--text2)" id="reset-dni-hint"></div>
+        <div style="font-size:12px;color:var(--text2);margin-top:4px">El miembro podrá ingresar con su DNI como contraseña temporal.</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-s" style="flex:1" onclick="closeResetPwd()">Cancelar</button>
+      <button class="btn btn-full" style="flex:1;background:var(--amber);color:#000;font-weight:700;border:none" onclick="doResetPwd()"><i class="ti ti-lock-open" style="font-size:14px"></i> Confirmar reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCH={1:[17,18,19,20],2:[17,18,19,20],3:[17,18,19,20],4:[17,18,19,20],5:[17,18,19,20],6:[9,10],0:null};
+const MAX=6;
+const DS=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DF=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MO=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const PKGS=[
+  {c:8, p:36000, l:'2 clases por semana'},
+  {c:12, p:38000, l:'3 clases por semana', pop:true},
+  {c:24, p:42000, l:'Clase todos los días hábiles'}
+];
+const AVC=[['#1a3a52','#00AAFF'],['#1a2e52','#4DA6FF'],['#2a1a52','#8B7FFF'],['#521a2a','#FF6B9D'],['#1a4030','#4DFFB8'],['#3a2a00','#FFB74D']];
+const ADM_DNI='admin', ADM_PASS='gym2024';
+
+const SB_URL='https://tpncnzwqygymxbjqvosj.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRwbmNuendxeWd5bXhianF2b3NqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk5MDA4MTIsImV4cCI6MjA5NTQ3NjgxMn0.IS4QGHUsTH3VCrLoP7SiIK89wYVCyvdRWJVG4_WEksI';
+
+async function sb(table,method='GET',body=null,query=''){
+  const res=await fetch(`${SB_URL}/rest/v1/${table}${query}`,{
+    method,headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':method==='POST'?'resolution=merge-duplicates':''},
+    body:body?JSON.stringify(body):null
+  });
+  if(method==='DELETE'||res.status===204)return null;
+  return res.json();
+}
+
+// Storage helpers (localStorage solo para sesión)
+function _ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function _set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+// Data helpers
+function ds(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
+function sk(date,h){return`${date}_${h}`}
+function fp(n){return'$'+n.toLocaleString('es-AR')}
+function ini(n){const p=(n||'').trim().split(' ');return((p[0]?.[0]||'')+(p[1]?.[0]||'')).toUpperCase()}
+function avc(n){let h=0;for(const c of(n||''))h=(h*31+c.charCodeAt(0))%AVC.length;return AVC[Math.abs(h)%AVC.length]}
+function addD(d,n){const r=new Date(d);r.setDate(r.getDate()+n);return r}
+function fdate(d){const t=new Date(d);return`${t.getDate()} de ${MO[t.getMonth()]}`}
+function fdt(d){const t=new Date(d);return`${t.getDate()} ${MO[t.getMonth()].slice(0,3)} · ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`}
+function cvOk(c){return c&&c.rem>0&&new Date()<=new Date(c.exp)&&(!c.start||new Date()>=new Date(c.start))}
+
+// ── USER STORE ──
+async function getUsers(){const r=await sb('users');const m={};(r||[]).forEach(u=>m[u.dni]=u);return m}
+async function getU(dni){const r=await sb('users','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return r&&r[0]?r[0]:null}
+async function saveU(u){await sb('users','POST',u)}
+
+// ── CREDITS STORE ──
+async function getCred(dni){const r=await sb('credits','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return r&&r[0]?r[0]:null}
+async function setCred(dni,o){await sb('credits','POST',{dni,...o})}
+
+// ── SLOT STORE ──
+async function getSlot(k){const r=await sb('slots','GET',null,`?key=eq.${encodeURIComponent(k)}`);return r&&r[0]?JSON.parse(r[0].names):[]}
+async function saveSlot(k,names){await sb('slots','POST',{key:k,names:JSON.stringify(names)})}
+
+// ── MESSAGES STORE (broadcast) ──
+async function getMsgs(){return(await sb('messages','GET',null,'?order=date.desc'))||[]}
+async function saveMsgs(msgs){/* replaced by individual ops */}
+
+// ── READ RECEIPTS ──
+async function getRead(dni){const r=await sb('read_msgs','GET',null,`?dni=eq.${encodeURIComponent(dni)}`);return new Set((r||[]).map(x=>x.msg_id))}
+async function markRead(dni,id){await sb('read_msgs','POST',{dni,msg_id:id})}
+
+// ── DM STORE ──
+async function getDMs(a,b){
+  const [s1,s2]=[encodeURIComponent(a),encodeURIComponent(b)];
+  const r=await sb('dms','GET',null,`?or=(and(from_dni.eq.${s1},to_dni.eq.${s2}),and(from_dni.eq.${s2},to_dni.eq.${s1}))&order=date.asc`);
+  return r||[];
+}
+async function sendDM(fromDni,toDni,body){
+  await sb('dms','POST',{id:Date.now().toString(),from_dni:fromDni,to_dni:toDni,body,date:new Date().toISOString()});
+}
+async function getConvPartners(dni){
+  const r=await sb('dms','GET',null,`?or=(from_dni.eq.${encodeURIComponent(dni)},to_dni.eq.${encodeURIComponent(dni)})`);
+  const partners=new Set();
+  (r||[]).forEach(m=>{if(m.from_dni!==dni)partners.add(m.from_dni);if(m.to_dni!==dni)partners.add(m.to_dni);});
+  return[...partners];
+}
+async function markDMsReadDB(myDni,partnerDni){
+  await sb('dm_read','POST',{dni:myDni,partner:partnerDni,last_read:new Date().toISOString()});
+}
+async function getDMLastRead(myDni,partnerDni){
+  const r=await sb('dm_read','GET',null,`?dni=eq.${encodeURIComponent(myDni)}&partner=eq.${encodeURIComponent(partnerDni)}`);
+  return r&&r[0]?r[0].last_read:'0';
+}
+async function unreadDMs(myDni){
+  const partners=await getConvPartners(myDni);
+  let count=0;
+  for(const p of partners){
+    const msgs=await getDMs(myDni,p);
+    const lastRead=await getDMLastRead(myDni,p);
+    msgs.forEach(m=>{if(m.to_dni===myDni&&m.date>lastRead)count++;});
+  }
+  const bMsgs=await getMsgs(),bRead=await getRead(myDni);
+  bMsgs.forEach(m=>{if(!bRead.has(m.id))count++;});
+  return count;
+}
+
+// Week dates
+function getWDates(){
+  const t=new Date(),dow=t.getDay();
+  const mon=new Date(t);
+  mon.setDate(t.getDate()-(dow===0?6:dow-1)+G.wk*7);
+  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+}
+
+// Global state
+const G={user:null,wk:0,day:null,panels:new Set(),tab:'turnos',atab:'turnos',selPkg:null,asgnTarget:null,asgnPkg:null,dmWith:null,newDmTarget:null,resetTarget:null};
+
+// Cache
+const C={users:{},slots:{},credits:{},msgs:[],dms:{},dmread:{},read:{}};
+
+// Load all data into cache
+async function loadCache(){
+  const [users,slots,msgs,dms,dmread,credits,read]=await Promise.all([
+    sb('users'),sb('slots'),sb('messages'),sb('dms'),sb('dm_read'),sb('credits'),sb('read_msgs')
+  ]);
+  C.users={};(users||[]).forEach(u=>C.users[u.dni]=u);
+  C.slots={};(slots||[]).forEach(s=>C.slots[s.key]=JSON.parse(s.names||'[]'));
+  C.msgs=(msgs||[]).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  C.dms=(dms||[]);
+  C.dmread={};(dmread||[]).forEach(r=>C.dmread[r.dni+'_'+r.partner]=r.last_read);
+  C.credits={};(credits||[]).forEach(c=>C.credits[c.dni]=c);
+  C.read={};(read||[]).forEach(r=>{if(!C.read[r.dni])C.read[r.dni]=new Set();C.read[r.dni].add(r.msg_id);});
+}
+
+// Sync helpers (use cache)
+function getUsers(){return C.users}
+function getU(dni){return C.users[dni]||null}
+function getCred(dni){return C.credits[dni]||null}
+function getMsgs(){return C.msgs}
+function getSlot(k){return C.slots[k]||[]}
+function getRead(dni){return C.read[dni]||new Set()}
+function getDMsSync(a,b){return C.dms.filter(m=>(m.from_dni===a&&m.to_dni===b)||(m.from_dni===b&&m.to_dni===a)).sort((x,y)=>new Date(x.date)-new Date(y.date))}
+function getConvPartnersSync(dni){const s=new Set();C.dms.forEach(m=>{if(m.from_dni===dni)s.add(m.to_dni);if(m.to_dni===dni)s.add(m.from_dni)});return[...s]}
+function getDMLastReadSync(myDni,partnerDni){return C.dmread[myDni+'_'+partnerDni]||'0'}
+function unreadDMsSync(myDni){
+  let count=0;
+  const partners=getConvPartnersSync(myDni);
+  partners.forEach(p=>{const lr=getDMLastReadSync(myDni,p);getDMsSync(myDni,p).forEach(m=>{if(m.to_dni===myDni&&m.date>lr)count++;});});
+  const bRead=getRead(myDni);getMsgs().forEach(m=>{if(!bRead.has(m.id))count++;});
+  return count;
+}
+
+// Write + update cache
+async function saveU(u){
+  C.users[u.dni]=u;
+  await sb('users','POST',u);
+}
+async function setCred(dni,o){
+  C.credits[dni]={dni,...o};
+  await sb('credits','POST',{dni,...o});
+}
+async function saveSlotDB(k,names){
+  C.slots[k]=names;
+  await sb('slots','POST',{key:k,names:JSON.stringify(names)});
+}
+async function markReadDB(dni,id){
+  if(!C.read[dni])C.read[dni]=new Set();
+  C.read[dni].add(id);
+  await sb('read_msgs','POST',{dni,msg_id:id});
+}
+async function sendDMDB(fromDni,toDni,body){
+  const msg={id:Date.now().toString(),from_dni:fromDni,to_dni:toDni,body,date:new Date().toISOString()};
+  C.dms.push(msg);
+  await sb('dms','POST',msg);
+}
+async function markDMsReadDB(myDni,partnerDni){
+  const v=new Date().toISOString();
+  C.dmread[myDni+'_'+partnerDni]=v;
+  await sb('dm_read','POST',{dni:myDni,partner:partnerDni,last_read:v});
+}
+async function saveMsgDB(msg){
+  C.msgs.unshift(msg);
+  await sb('messages','POST',msg);
+}
+async function delMsgDB(id){
+  C.msgs=C.msgs.filter(m=>m.id!==id);
+  await sb('messages','DELETE',null,`?id=eq.${id}`);
+}
+async function saveUsers(users){/* no-op, individual saveU used */}
+
+// Session
+async function tryAutoLogin(){
+  const s=_ls('gym_sess');if(!s)return;
+  const{dni,rem}=JSON.parse(s);if(!rem)return;
+  if(dni===ADM_DNI){G.user={isAdmin:true,name:'Administrador'};return}
+  const u=getU(dni);if(u)G.user=u;
+}
+
+// ─── RENDER ROOT ───
+function render(){
+  document.getElementById('root').innerHTML=G.user?renderApp():renderLogin();
+}
+
+async function reloadAndRender(){
+  showLoading();
+  await loadCache();
+  if(!G.user){const s=_ls('gym_sess');if(s){const{dni,rem}=JSON.parse(s);if(rem){if(dni===ADM_DNI)G.user={isAdmin:true,name:'Administrador'};else{const u=getU(dni);if(u)G.user=u;}}}}
+  render();
+}
+
+function showLoading(){
+  document.getElementById('root').innerHTML=`<div style="text-align:center;padding:4rem;color:var(--text3)"><i class="ti ti-loader-2" style="font-size:32px;display:block;margin:0 auto 12px;animation:spin 1s linear infinite"></i>Cargando...</div>`;
+}
+
+// Add spinner animation
+const spinStyle=document.createElement('style');
+spinStyle.textContent='@keyframes spin{to{transform:rotate(360deg)}}';
+document.head.appendChild(spinStyle);
+
+// ─── LOGIN ───
+function renderLogin(){
+  const logo=`<svg class="sprint-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="#141414"/><rect x="1" y="1" width="62" height="62" rx="13" stroke="#00AAFF" stroke-opacity=".25" stroke-width="1"/><path d="M14 38 C14 38 18 28 26 28 C30 28 32 31 36 31 C42 31 44 22 50 22" stroke="#00AAFF" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="44" r="4" fill="#00AAFF"/><path d="M20 44 L44 44" stroke="#00AAFF" stroke-width="2.5" stroke-linecap="round" opacity=".4"/></svg>`;
+  return`<div class="login-wrap">
+    <div class="login-center">
+      ${logo}
+      <div class="sprint-wordmark">SPRINT</div>
+      <p class="login-sub">Entrenamiento &nbsp;&middot;&nbsp; Reserva de turnos</p>
+    </div>
+    <div id="lview">${loginForm()}</div>
+  </div>`;
+}
+
+function loginForm(){
+  return`<div class="card">
+    <div class="fg"><label>DNI</label><input type="text" id="l-dni" placeholder="DNI o usuario" maxlength="20" onkeydown="if(event.key==='Enter')document.getElementById('l-pass').focus()"/></div>
+    <div class="fg"><label>Contraseña</label><input type="password" id="l-pass" placeholder="Tu contraseña" onkeydown="if(event.key==='Enter')doLogin()"/></div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:14px">
+      <input type="checkbox" id="l-rem" style="width:16px;height:16px;accent-color:var(--green)"/>
+      <label for="l-rem" style="font-size:13px;color:var(--text2);cursor:pointer">Mantener sesión iniciada</label>
+    </div>
+    <div id="lerr" class="err"></div>
+    <button class="btn btn-p btn-full" onclick="doLogin()" style="margin-top:4px"><i class="ti ti-login"></i>Ingresar</button>
+    <hr class="divider"/>
+    <p style="text-align:center;font-size:13px;color:var(--text2)">¿Primera vez? <button onclick="showReg()" class="login-link">Creá tu cuenta</button></p>
+  </div>`;
+}
+
+function regForm(){
+  return`<div class="card">
+    <p style="font-size:15px;font-weight:500;margin-bottom:1rem">Crear cuenta nueva</p>
+    <div class="frow">
+      <div class="fg"><label>Nombre</label><input type="text" id="r-nom" placeholder="Juan" maxlength="30"/></div>
+      <div class="fg"><label>Apellido</label><input type="text" id="r-ape" placeholder="García" maxlength="30"/></div>
+    </div>
+    <div class="fg"><label>DNI</label><input type="text" id="r-dni" placeholder="Sin puntos" maxlength="10" inputmode="numeric"/></div>
+    <div class="fg"><label>Teléfono</label><input type="text" id="r-tel" placeholder="11 1234-5678" maxlength="20" inputmode="tel"/></div>
+    <div class="fg"><label>Email</label><input type="email" id="r-mail" placeholder="vos@mail.com" maxlength="60"/></div>
+    <div class="fg"><label>Contraseña</label><input type="password" id="r-pass" placeholder="Mínimo 6 caracteres"/></div>
+    <div id="rerr" class="err"></div>
+    <button class="btn btn-p btn-full" onclick="doReg()" style="margin-top:4px"><i class="ti ti-user-plus"></i>Crear cuenta</button>
+    <hr class="divider"/>
+    <p style="text-align:center;font-size:13px;color:var(--text2)">¿Ya tenés cuenta? <button onclick="showLogin()" class="login-link">Iniciá sesión</button></p>
+  </div>`;
+}
+
+function showReg(){document.getElementById('lview').innerHTML=regForm()}
+function showLogin(){document.getElementById('lview').innerHTML=loginForm()}
+
+async function doLogin(){
+  const dni=(document.getElementById('l-dni').value||'').trim();
+  const pass=(document.getElementById('l-pass').value||'').trim();
+  const rem=document.getElementById('l-rem').checked;
+  const errEl=document.getElementById('lerr');
+  if(!dni||!pass){errEl.textContent='Completá todos los campos';return}
+  if(dni===ADM_DNI&&pass===ADM_PASS){
+    G.user={isAdmin:true,name:'Administrador'};
+    rem?_set('gym_sess',JSON.stringify({dni:ADM_DNI,rem:true})):localStorage.removeItem('gym_sess');
+    G.tab='turnos';render();return;
+  }
+  const u=getU(dni);
+  if(!u||u.pass!==pass){errEl.textContent='DNI o contraseña incorrectos';return}
+  G.user=u;
+  rem?_set('gym_sess',JSON.stringify({dni,rem:true})):localStorage.removeItem('gym_sess');
+  G.tab='turnos';render();
+}
+
+async function doReg(){
+  const nom=(document.getElementById('r-nom').value||'').trim();
+  const ape=(document.getElementById('r-ape').value||'').trim();
+  const dni=(document.getElementById('r-dni').value||'').trim();
+  const tel=(document.getElementById('r-tel').value||'').trim();
+  const mail=(document.getElementById('r-mail').value||'').trim();
+  const pass=(document.getElementById('r-pass').value||'').trim();
+  const errEl=document.getElementById('rerr');
+  if(!nom||!ape||!dni||!tel||!mail||!pass){errEl.textContent='Completá todos los campos';return}
+  if(pass.length<6){errEl.textContent='La contraseña debe tener al menos 6 caracteres';return}
+  if(!/^\S+@\S+\.\S+$/.test(mail)){errEl.textContent='Email inválido';return}
+  if(getU(dni)){errEl.textContent='Ya existe una cuenta con ese DNI';return}
+  errEl.textContent='Creando cuenta...';
+  const u={dni,nom,ape,tel,mail,pass,name:`${nom} ${ape}`,created:new Date().toISOString()};
+  await saveU(u);G.user=u;localStorage.removeItem('gym_sess');G.tab='turnos';render();
+}
+
+function logout(){G.user=null;G.wk=0;G.day=null;G.panels.clear();G.tab='turnos';G.atab='turnos';localStorage.removeItem('gym_sess');render()}
+
+// ─── APP SHELL ───
+function renderApp(){return G.user.isAdmin?renderAdmin():renderUser()}
+
+// ─── USER APP ───
+function renderUser(){
+  const unread=unreadDMsSync(G.user.dni);
+  const cred=getCred(G.user.dni);
+  const av=avc(G.user.name);
+  const tabs=[
+    {id:'turnos',ico:'ti-calendar',lbl:'Turnos'},
+    {id:'creditos',ico:'ti-coin',lbl:'Créditos'},
+    {id:'mensajes',ico:'ti-message',lbl:'Mensajes',dot:unread>0},
+  ];
+  const th=tabs.map(t=>`<button class="tbtn${G.tab===t.id?' active':''}" onclick="sw('${t.id}')"><i class="ti ${t.ico}" style="font-size:13px;vertical-align:-2px;margin-right:4px"></i>${t.lbl}${t.dot?`<span class="ndot" title="${unread} sin leer"></span>`:''}</button>`).join('');
+  let pg='';
+  if(G.tab==='turnos')pg=pgTurnos(cred);
+  else if(G.tab==='creditos')pg=pgCred(cred);
+  else if(G.tab==='mensajes')pg=pgMsgs();
+  return`<div class="topbar">
+    <div class="av" style="width:36px;height:36px;background:${av[0]};color:${av[1]};font-size:13px">${ini(G.user.name)}</div>
+    <div><div class="tbn">${G.user.nom} ${G.user.ape}</div><div class="tbm">DNI ${G.user.dni}</div></div>
+    <button class="btn btn-s btn-sm" onclick="logout()"><i class="ti ti-logout" style="font-size:14px"></i>Salir</button>
+  </div>
+  <div class="tabs">${th}</div>
+  ${pg}`;
+}
+
+function sw(t){G.tab=t;render()}
+
+function credBanner(cred){
+  if(!cred||!cvOk(cred)){
+    const startFuture=cred&&cred.start&&new Date()<new Date(cred.start);
+    if(startFuture){
+      return`<div style="background:var(--accent-dim);border:1px solid rgba(0,170,255,0.2);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px">
+        <i class="ti ti-clock" style="font-size:16px;color:var(--accent)"></i>
+        <span style="font-size:13px;color:var(--text)">Tu paquete de <strong>${cred.total} créditos</strong> estará activo desde el <strong>${fdate(cred.start)}</strong>.</span>
+      </div>`;
+    }
+    return`<div style="background:var(--amber-bg);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px">
+      <i class="ti ti-coin" style="font-size:16px;color:var(--amber-text)"></i>
+      <span style="font-size:13px;color:var(--amber-text);flex:1">${cred&&!cvOk(cred)&&!startFuture?'Tus créditos vencieron.':'Sin créditos activos.'} Hablá con el administrador.</span>
+    </div>`;
+  }
+  return`<div style="background:var(--accent-dim);border-radius:var(--radius);padding:10px 14px;margin-bottom:1rem;display:flex;align-items:center;gap:10px;border:1px solid rgba(0,170,255,0.2)">
+    <i class="ti ti-coin" style="font-size:16px;color:var(--accent)"></i>
+    <span style="font-size:13px;color:var(--text);flex:1"><span style="font-weight:700;color:var(--accent)">${cred.rem} crédito${cred.rem!==1?'s':''}</span> disponibles &middot; vencen el ${fdate(cred.exp)}</span>
+  </div>`;
+}
+
+function pgTurnos(cred){
+  const dates=getWDates();
+  const mon=dates[0],sun=dates[6];
+  const wl=`${mon.getDate()} ${MO[mon.getMonth()]} — ${sun.getDate()} ${MO[sun.getMonth()]} ${sun.getFullYear()}`;
+  const dg=dates.map(d=>{
+    const dow=d.getDay(),has=!!SCH[dow],dstr=ds(d);
+    return`<div class="dtab${G.day===dstr&&has?' active':''}${!has?' closed':''}"${has?` onclick="selDay('${dstr}')"`:''}><div class="dn">${DS[dow]}</div><div class="dd">${d.getDate()}</div></div>`;
+  }).join('');
+  let sl=`<p style="font-size:14px;color:var(--text3);padding:.5rem 0">Elegí un día para ver los turnos.</p>`;
+  if(G.day){
+    const sd=dates.find(d=>ds(d)===G.day);
+    if(sd){
+      const dow=sd.getDay(),sch=SCH[dow],hasC=cvOk(cred);
+      sl=`<p class="section-head">${DF[dow]} ${sd.getDate()} de ${MO[sd.getMonth()]}</p>`;
+      if(!sch)sl+=`<p style="font-size:14px;color:var(--text3)">El gimnasio no abre este día.</p>`;
+      else sl+=sch.map(h=>{
+        const k=sk(G.day,h),names=getSlot(k),cnt=names.length;
+        const iAmIn=names.includes(G.user.name),full=cnt>=MAX;
+        const pct=Math.round(cnt/MAX*100),fc=pct>=100?'sf-r':pct>=67?'sf-a':'sf-g';
+        const po=G.panels.has(k);
+        const mins=minsUntil(G.day,h);
+        const slotPassed=mins<=0;
+        const joinOk=canJoin(G.day,h);
+        const leaveOk=canLeave(G.day,h);
+        const ch=cnt===0
+          ?`<div style="display:flex;gap:6px;flex-wrap:wrap">${Array.from({length:MAX},()=>'<div class="espot"></div>').join('')}</div>`
+          :names.map(n=>{const a=avc(n),m=n===G.user.name;return`<div class="chip${m?' me':''}"><div class="av" style="width:24px;height:24px;font-size:10px;background:${a[0]};color:${a[1]}">${ini(n)}</div><span class="chipn">${n}${m?' (vos)':''}</span></div>`}).join('')
+            +`<div style="display:flex;gap:5px">${Array.from({length:MAX-cnt},()=>'<div class="espot"></div>').join('')}</div>`;
+        let bh;
+        if(slotPassed){
+          bh=`<span style="font-size:12px;color:var(--text3)">Finalizado</span>`;
+        } else if(iAmIn){
+          if(leaveOk) bh=`<button class="btn btn-sm btn-d" onclick="leave('${k}')">Cancelar</button>`;
+          else bh=`<span class="bdg bdg-warn" style="font-size:11px">Sin cancelación</span>`;
+        } else if(full){
+          bh=`<button class="btn btn-sm btn-s" disabled style="cursor:default;color:var(--text3)">Sin cupos</button>`;
+        } else if(!hasC){
+          bh=`<button class="btn btn-sm" style="background:var(--amber-bg);color:var(--amber-text);cursor:default" disabled>Sin créditos</button>`;
+        } else if(!joinOk){
+          bh=`<span style="font-size:12px;color:var(--text3)">Inscripción cerrada</span>`;
+        } else {
+          bh=`<button class="btn btn-sm btn-p" onclick="join('${k}',${h})">Reservar</button>`;
+        }
+        return`<div class="sc">
+          <div class="stop">
+            <div class="stime">${h}:00 – ${h+1}:00</div>
+            <div class="smeta">
+              <div class="sbar" style="margin-bottom:5px"><div class="sfill ${fc}" style="width:${pct}%"></div></div>
+              <div style="font-size:12px;color:var(--text2)">${cnt} de ${MAX} cupos${iAmIn?'<span class="bdg bdg-ok" style="margin-left:6px;padding:2px 7px">Vos</span>':''}</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-sm btn-s" onclick="toggleP('${k}')"><i class="ti ti-users" style="font-size:14px"></i> ${po?'Cerrar':'Ver'}</button>
+              ${bh}
+            </div>
+          </div>
+          <div class="apanel${po?' open':''}" id="p-${k}">
+            <div class="aptitle">Anotados en este turno</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">${ch}</div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+  return`${credBanner(cred)}
+  <div class="wnav">
+    <button class="wnbtn" onclick="chW(-1)"><i class="ti ti-chevron-left"></i></button>
+    <span class="wlbl">${wl}</span>
+    <button class="wnbtn" onclick="chW(1)"><i class="ti ti-chevron-right"></i></button>
+  </div>
+  <div class="dgrid">${dg}</div>
+  ${sl}`;
+}
+
+function selDay(d){G.day=d;G.panels.clear();render()}
+function chW(d){G.wk+=d;G.day=null;G.panels.clear();render()}
+function toggleP(k){G.panels.has(k)?G.panels.delete(k):G.panels.add(k);render()}
+
+// Time window helpers
+// slotDate: 'YYYY-MM-DD', h: hour number
+function slotDateTime(slotDate, h){
+  const [y,m,d]=slotDate.split('-').map(Number);
+  return new Date(y,m-1,d,h,0,0);
+}
+function canJoin(slotDate, h){
+  // Can join up to 30 min before the slot
+  const cutoff=new Date(slotDateTime(slotDate,h).getTime()-30*60*1000);
+  return new Date()<cutoff;
+}
+function canLeave(slotDate, h){
+  // Can cancel up to 60 min before the slot
+  const cutoff=new Date(slotDateTime(slotDate,h).getTime()-60*60*1000);
+  return new Date()<cutoff;
+}
+function minsUntil(slotDate, h){
+  return Math.round((slotDateTime(slotDate,h)-new Date())/60000);
+}
+
+async function join(k,h){
+  // k format: 'YYYY-MM-DD_H'
+  const slotDate=k.split('_')[0];
+  const names=getSlot(k);if(names.includes(G.user.name))return;
+  const cred=getCred(G.user.dni);if(!cvOk(cred))return;
+  if(!canJoin(slotDate,h))return;
+  names.push(G.user.name);await saveSlotDB(k,names);
+  cred.rem--;await setCred(G.user.dni,cred);G.panels.add(k);render();
+}
+
+async function leave(k){
+  const slotDate=k.split('_')[0];
+  const slotH=parseInt(k.split('_')[1]);
+  if(!canLeave(slotDate,slotH))return;
+  const names=getSlot(k).filter(n=>n!==G.user.name);await saveSlotDB(k,names);
+  const cred=getCred(G.user.dni);
+  if(cred){cred.rem=Math.min(cred.total,cred.rem+1);await setCred(G.user.dni,cred)}
+  render();
+}
+
+function pgCred(cred){
+  let sh='';
+  if(cred){
+    const ok=cvOk(cred),pct=Math.round(cred.rem/cred.total*100);
+    const fc=pct>50?'sf-g':pct>20?'sf-a':'sf-r';
+    sh=`<div class="card" style="margin-bottom:1.5rem">
+      <div style="display:flex;align-items:center;gap:16px">
+        <div style="flex:1">
+          <div style="font-size:32px;font-weight:700">${cred.rem}<span style="font-size:14px;font-weight:400;color:var(--text2)"> / ${cred.total} créditos</span></div>
+          <div class="sbar" style="max-width:220px;margin:10px 0"><div class="sfill ${fc}" style="width:${pct}%"></div></div>
+          <div style="font-size:12px;color:${ok?'var(--text2)':'var(--red-text)'}"><i class="ti ti-calendar-event" style="font-size:13px;vertical-align:-1px"></i> ${ok?'Vencen el':'Vencidos el'} ${fdate(cred.exp)}</div>
+        </div>
+        <span class="bdg ${ok?'bdg-ok':'bdg-danger'}" style="font-size:12px;padding:5px 12px">${ok?'Activo':'Vencido'}</span>
+      </div>
+    </div>`;
+  } else {
+    sh=`<div class="card" style="margin-bottom:1.5rem;text-align:center;padding:2rem">
+      <i class="ti ti-coin-off" style="font-size:36px;color:var(--text3);display:block;margin-bottom:12px"></i>
+      <div style="font-size:16px;font-weight:600;margin-bottom:6px">Sin créditos activos</div>
+      <div style="font-size:13px;color:var(--text2)">Contactá al administrador para cargar tu paquete.</div>
+    </div>`;
+  }
+  const pkgInfo=PKGS.map(p=>`
+    <div style="display:flex;align-items:center;gap:12px;padding:.75rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px">
+      <div style="flex:1">
+        <div style="font-size:14px;font-weight:600">${p.c} créditos ${p.pop?'<span class="bdg bdg-new">Más elegido</span>':''}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">${p.l}</div>
+      </div>
+      <div style="font-size:15px;font-weight:700;color:var(--accent)">${fp(p.p)}</div>
+    </div>`).join('');
+  return`${sh}
+  <p class="section-head">Paquetes disponibles</p>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Todos los paquetes tienen vigencia de 30 días. Hablá con el administrador para renovar.</p>
+  ${pkgInfo}
+  <div style="background:var(--accent-dim);border:1px solid rgba(0,170,255,0.2);border-radius:var(--radius);padding:12px 16px;margin-top:1rem;display:flex;align-items:center;gap:10px">
+    <i class="ti ti-info-circle" style="font-size:18px;color:var(--accent);flex-shrink:0"></i>
+    <span style="font-size:13px;color:var(--text2)">Los créditos son cargados por el administrador. Podés escribirle un mensaje desde la pestaña <strong style="color:var(--text)">Mensajes</strong>.</span>
+  </div>`;
+}
+
+function pgMsgs(){
+  const myDni=G.user.dni;
+  const myName=G.user.name;
+  const users=Object.values(getUsers());
+
+  // If in a conversation
+  if(G.dmWith){
+    const partnerDni=G.dmWith;
+    const isAdmin=partnerDni===ADM_DNI;
+    const partnerName=isAdmin?'Administrador':(getU(partnerDni)?.name||partnerDni);
+    const msgs=getDMsSync(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    markDMsReadDB(myDni,partnerDni);
+    const bubbles=msgs.length===0
+      ?`<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">Todavía no hay mensajes. ¡Empezá la conversación!</div>`
+      :msgs.map(m=>{
+        const mine=m.from_dni===myDni;
+        const av2=mine?avc(myName):avc(partnerName);
+        return`<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
+          <div class="av" style="width:28px;height:28px;font-size:10px;flex-shrink:0;background:${av2[0]};color:${av2[1]}">${ini(mine?myName:partnerName)}</div>
+          <div style="max-width:72%">
+            <div style="background:${mine?'var(--accent)':'var(--bg2)'};color:${mine?'#000':'var(--text)'};border-radius:${mine?'12px 12px 2px 12px':'12px 12px 12px 2px'};padding:9px 13px;font-size:14px;line-height:1.5">${m.body}</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px;${mine?'text-align:right':''}">${fdt(m.date)}</div>
+          </div>
+        </div>`;
+      }).join('');
+    return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem">
+      <button class="btn btn-s btn-sm" onclick="G.dmWith=null;render()"><i class="ti ti-arrow-left" style="font-size:14px"></i></button>
+      <div class="av" style="width:32px;height:32px;font-size:11px;background:${isAdmin?'#1a3a52':avc(partnerName)[0]};color:${isAdmin?'#00AAFF':avc(partnerName)[1]}">${isAdmin?'AD':ini(partnerName)}</div>
+      <div style="flex:1;font-size:15px;font-weight:600">${partnerName}</div>
+    </div>
+    <div style="min-height:200px;margin-bottom:1rem">${bubbles}</div>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <textarea id="dm-body" placeholder="Escribí tu mensaje..." maxlength="500" style="min-height:60px;flex:1;resize:none"></textarea>
+      <button class="btn btn-p" style="height:60px;padding:0 18px" onclick="doSendDM('${partnerDni}')"><i class="ti ti-send" style="font-size:16px"></i></button>
+    </div>`;
+  }
+
+  // Conversation list
+  const partners=getConvPartners(myDni);
+  // Always include admin
+  const allPartners=[ADM_DNI,...partners.filter(p=>p!==ADM_DNI)];
+  const convCards=allPartners.map(p=>{
+    const isAdmin=p===ADM_DNI;
+    const pName=isAdmin?'Administrador':(getU(p)?.name||p);
+    const msgs=getDMsSync(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const last=msgs[0];
+    const readKey='gym_dmread_'+myDni+'_'+p;
+    const lastRead=_ls(readKey)||'0';
+    const hasUnread=msgs.some(m=>m.to_dni===myDni&&m.date>lastRead);
+    const av2=isAdmin?null:avc(pName);
+    return`<div class="mc${hasUnread?' unread':''}" onclick="G.dmWith='${p}';render()" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+      <div class="av" style="width:38px;height:38px;font-size:13px;background:${isAdmin?'#1a3a52':av2[0]};color:${isAdmin?'#00AAFF':av2[1]}">${isAdmin?'AD':ini(pName)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-size:14px;font-weight:600">${pName}</span>
+          ${isAdmin?'<span class="bdg bdg-new" style="font-size:10px">Admin</span>':''}
+          ${hasUnread?'<span class="ndot" style="margin-left:auto"></span>':''}
+        </div>
+        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from_dni===myDni?'Vos: ':''}${last.body}</div>`:'<div style="font-size:12px;color:var(--text3);font-style:italic;margin-top:2px">Iniciá la conversación</div>'}
+      </div>
+      <i class="ti ti-chevron-right" style="font-size:14px;color:var(--text3)"></i>
+    </div>`;
+  });
+
+  // Broadcast messages from admin
+  const bMsgs=[...getMsgs()].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const bRead=getRead(myDni);
+  const broadcastHtml=bMsgs.length===0?'':`<p class="section-head" style="margin-top:1.5rem">Avisos del gimnasio</p>`+bMsgs.map(m=>{
+    const un=!bRead.has(m.id);
+    return`<div class="mc${un?' unread':''}" onclick="rdMsg('${m.id}')">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <i class="ti ti-speakerphone" style="font-size:14px;color:var(--accent)"></i>
+        <span style="font-size:14px;font-weight:600;flex:1">${m.title}</span>
+        ${un?'<span class="bdg bdg-new">Nuevo</span>':''}
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.5;margin-top:4px">${m.body}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px">${fdt(m.date)}</div>
+    </div>`;
+  }).join('');
+
+  // New DM button: pick from other users
+  const otherUsers=users.filter(u=>u.dni!==myDni&&!allPartners.includes(u.dni));
+  const newDmHtml=otherUsers.length===0?'':`<div style="margin-bottom:1rem">
+    <select id="new-dm-sel" style="margin-bottom:8px"><option value="">Elegí un miembro para escribirle...</option>${otherUsers.map(u=>`<option value="${u.dni}">${u.nom} ${u.ape}</option>`).join('')}</select>
+    <button class="btn btn-s btn-sm" onclick="startNewDM()"><i class="ti ti-user-plus" style="font-size:13px"></i> Iniciar conversación</button>
+  </div>`;
+
+  return`<p class="section-head">Mensajes</p>
+  ${newDmHtml}
+  ${convCards.join('')}
+  ${broadcastHtml}
+  ${convCards.length===0&&bMsgs.length===0?`<div class="empty-state"><i class="ti ti-message-off" style="font-size:32px;display:block;margin:0 auto 12px"></i>Sin mensajes todavía.</div>`:''}`;
+}
+
+async function doSendDM(toDni){
+  const body=(document.getElementById('dm-body')?.value||'').trim();
+  if(!body)return;
+  await sendDMDB(G.user.dni,toDni,body);
+  render();
+}
+
+function startNewDM(){
+  const sel=document.getElementById('new-dm-sel');
+  if(!sel||!sel.value)return;
+  G.dmWith=sel.value;render();
+}
+
+async function rdMsg(id){await markReadDB(G.user.dni,id);render()}
+
+// ─── ADMIN APP ───
+function renderAdmin(){
+  // Count unread DMs for admin
+  const admUnread=getConvPartnersSync(ADM_DNI).reduce((acc,p)=>{
+    const lastRead=getDMLastReadSync(ADM_DNI,p);
+    const msgs=getDMsSync(ADM_DNI,p);
+    return acc+msgs.filter(m=>m.to_dni===ADM_DNI&&m.date>lastRead).length;
+  },0);
+  const tabs=[
+    {id:'turnos',ico:'ti-calendar',lbl:'Turnos'},
+    {id:'miembros',ico:'ti-users',lbl:'Miembros'},
+    {id:'mensajes',ico:'ti-message',lbl:'Mensajes',dot:admUnread>0}
+  ];
+  const th=tabs.map(t=>`<button class="tbtn${G.atab===t.id?' active':''}" onclick="saw('${t.id}')"><i class="ti ${t.ico}" style="font-size:13px;vertical-align:-2px;margin-right:4px"></i>${t.lbl}${t.dot?'<span class="ndot"></span>':''}</button>`).join('');
+  let pg='';
+  if(G.atab==='turnos')pg=pgAT();
+  else if(G.atab==='miembros')pg=pgAM();
+  else if(G.atab==='mensajes')pg=pgAMsg();
+  return`<div class="topbar">
+    <div class="av" style="width:36px;height:36px;font-size:12px;background:#1a3a52;color:#00AAFF">AD</div>
+    <div><div class="tbn">Administrador</div><div class="tbm">Panel de control</div></div>
+    <button class="btn btn-s btn-sm" onclick="logout()"><i class="ti ti-logout" style="font-size:14px"></i>Salir</button>
+  </div>
+  <div class="tabs">${th}</div>
+  ${pg}`;
+}
+
+function saw(t){G.atab=t;render()}
+
+function pgAT(){
+  const dates=getWDates();
+  const mon=dates[0],sun=dates[6];
+  const wl=`${mon.getDate()} ${MO[mon.getMonth()]} — ${sun.getDate()} ${MO[sun.getMonth()]} ${sun.getFullYear()}`;
+  let tot=0;
+  dates.forEach(d=>{const dow=d.getDay();if(!SCH[dow])return;SCH[dow].forEach(h=>{tot+=getSlot(sk(ds(d),h)).length})});
+  const users=Object.values(getUsers());
+  const withC=users.filter(u=>cvOk(getCred(u.dni))).length;
+  const dg=dates.map(d=>{const dow=d.getDay(),has=!!SCH[dow],dstr=ds(d);return`<div class="dtab${G.day===dstr&&has?' active':''}${!has?' closed':''}"${has?` onclick="selDay('${dstr}')"`:''}><div class="dn">${DS[dow]}</div><div class="dd">${d.getDate()}</div></div>`}).join('');
+  let sl=`<p style="font-size:14px;color:var(--text3);padding:.5rem 0">Elegí un día para ver los turnos.</p>`;
+  if(G.day){
+    const sd=dates.find(d=>ds(d)===G.day);
+    if(sd){
+      const dow=sd.getDay(),sch=SCH[dow];
+      sl=`<p class="section-head">${DF[dow]} ${sd.getDate()} de ${MO[sd.getMonth()]}</p>`;
+      if(!sch)sl+=`<p style="font-size:14px;color:var(--text3)">Sin turnos este día.</p>`;
+      else sl+=sch.map(h=>{
+        const k=sk(G.day,h),names=getSlot(k),po=G.panels.has(k);
+        const pct=Math.round(names.length/MAX*100),fc=pct>=100?'sf-r':pct>=67?'sf-a':'sf-g';
+        const full=names.length>=MAX;
+        // Members not yet in this slot and with active credits
+        const available=Object.values(getUsers()).filter(u=>!names.includes(u.name)&&cvOk(getCred(u.dni)));
+        return`<div class="sc">
+          <div class="stop" style="cursor:pointer" onclick="toggleP('${k}')">
+            <div class="stime">${h}:00 – ${h+1}:00</div>
+            <div class="smeta">
+              <div class="sbar" style="margin-bottom:5px"><div class="sfill ${fc}" style="width:${pct}%"></div></div>
+              <div style="font-size:12px;color:var(--text2)">${names.length} / ${MAX} anotados</div>
+            </div>
+            <i class="ti ti-chevron-${po?'up':'down'}" style="font-size:14px;color:var(--text2)"></i>
+          </div>
+          <div class="apanel${po?' open':''}" id="p-${k}">
+            <div class="aptitle">Anotados</div>
+            ${names.length===0?'<p style="font-size:13px;color:var(--text3);font-style:italic;margin-bottom:10px">Nadie anotado</p>':names.map(n=>`<div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--border)">
+              <div class="av" style="width:28px;height:28px;font-size:11px;background:${avc(n)[0]};color:${avc(n)[1]}">${ini(n)}</div>
+              <span style="flex:1;font-size:14px">${n}</span>
+              <button class="btn btn-sm btn-d" onclick="admRm('${k}','${n.replace(/'/g,"\\'").replace(/"/g,'&quot;')}')"><i class="ti ti-user-minus" style="font-size:12px"></i> Quitar</button>
+            </div>`).join('')}
+            ${!full?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+              <select id="adm-add-${k}" style="flex:1;font-size:13px">
+                <option value="">Anotar a un miembro...</option>
+                ${available.map(u=>`<option value="${u.name}">${u.nom} ${u.ape}</option>`).join('')}
+              </select>
+              <button class="btn btn-sm btn-p" onclick="admAdd('${k}',${h})"><i class="ti ti-user-plus" style="font-size:12px"></i> Anotar</button>
+            </div>`:'<p style="font-size:12px;color:var(--text3);margin-top:8px">Turno completo</p>'}
+          </div>
+        </div>`;
+      }).join('');
+    }
+  }
+  return`<div class="sgrid">
+    <div class="stat"><div class="slabel">Miembros</div><div class="sval">${users.length}</div></div>
+    <div class="stat"><div class="slabel">Reservas esta semana</div><div class="sval">${tot}</div></div>
+    <div class="stat"><div class="slabel">Con créditos activos</div><div class="sval">${withC}</div></div>
+  </div>
+  <div class="wnav">
+    <button class="wnbtn" onclick="chW(-1)"><i class="ti ti-chevron-left"></i></button>
+    <span class="wlbl">${wl}</span>
+    <button class="wnbtn" onclick="chW(1)"><i class="ti ti-chevron-right"></i></button>
+  </div>
+  <div class="dgrid">${dg}</div>
+  ${sl}`;
+}
+
+async function admRm(k,name){
+  const names=getSlot(k).filter(n=>n!==name);await saveSlotDB(k,names);
+  const u=Object.values(getUsers()).find(u=>u.name===name);
+  if(u){const c=getCred(u.dni);if(c){c.rem=Math.min(c.total,c.rem+1);await setCred(u.dni,c)}}
+  render();
+}
+
+async function admAdd(k,h){
+  const sel=document.getElementById('adm-add-'+k);
+  if(!sel||!sel.value)return;
+  const name=sel.value;
+  const names=getSlot(k);
+  if(names.includes(name)||names.length>=MAX)return;
+  const u=Object.values(getUsers()).find(u=>u.name===name);
+  if(!u)return;
+  const cred=getCred(u.dni);
+  if(!cvOk(cred))return;
+  names.push(name);await saveSlotDB(k,names);
+  cred.rem--;await setCred(u.dni,cred);
+  G.panels.add(k);render();
+}
+
+function pgAM(){
+  const users=Object.values(getUsers());
+  if(users.length===0)return`<div class="empty-state"><i class="ti ti-users" style="font-size:32px;display:block;margin:0 auto 12px"></i>No hay miembros registrados todavía.</div>`;
+  return users.map(u=>{
+    const c=getCred(u.dni),ok=cvOk(c);
+    let bcls,blbl;
+    if(!c){bcls='bdg-danger';blbl='Sin créditos'}
+    else if(!ok){bcls='bdg-gray';blbl='Vencidos'}
+    else if(c.rem<=2){bcls='bdg-warn';blbl=`${c.rem} créditos`}
+    else{bcls='bdg-ok';blbl=`${c.rem} créditos`}
+    const av=avc(u.name);
+    return`<div class="mrow">
+      <div class="av" style="width:38px;height:38px;font-size:13px;background:${av[0]};color:${av[1]}">${ini(u.name)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:600">${u.nom} ${u.ape}</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:2px">DNI ${u.dni} · ${u.tel}</div>
+        <div style="font-size:12px;color:var(--text2);">${u.mail}</div>
+        ${c?`<div style="font-size:12px;color:var(--text3);margin-top:2px">Vence ${fdate(c.exp)}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <span class="bdg ${bcls}">${blbl}</span>
+        <button class="btn btn-sm btn-s" onclick="openAsgn('${u.dni}')"><i class="ti ti-coin" style="font-size:13px"></i> Créditos</button>
+        <button class="btn btn-sm btn-s" onclick="openResetPwd('${u.dni}')" style="color:var(--amber-text);border-color:rgba(245,158,11,0.3)"><i class="ti ti-lock-open" style="font-size:13px"></i> Contraseña</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openResetPwd(dni){
+  G.resetTarget=dni;
+  const u=getU(dni);
+  document.getElementById('reset-name').textContent=`${u?u.nom+' '+u.ape:dni}`;
+  document.getElementById('reset-dni-hint').textContent=`La nueva contraseña será su DNI: ${dni}`;
+  document.getElementById('reset-modal').classList.add('open');
+}
+
+function closeResetPwd(){
+  document.getElementById('reset-modal').classList.remove('open');
+  G.resetTarget=null;
+}
+
+async function doResetPwd(){
+  if(!G.resetTarget)return;
+  const u=getU(G.resetTarget);
+  if(u){u.pass=G.resetTarget;await saveU(u)}
+  closeResetPwd();
+  const toast=document.createElement('div');
+  toast.textContent='✓ Contraseña reseteada al DNI del miembro';
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
+  document.body.appendChild(toast);
+  setTimeout(()=>toast.remove(),3000);
+}
+
+function openAsgn(dni){
+  G.asgnTarget=dni;G.asgnPkg=null;
+  const u=getU(dni);
+  const c=getCred(dni);
+  document.getElementById('asgn-desc').textContent=`${u?u.nom+' '+u.ape:dni}${c&&cvOk(c)?' · Créditos actuales: '+c.rem+' (vencen '+fdate(c.exp)+')':''}`;
+  const grid=document.getElementById('asgn-pkgs');
+  grid.innerHTML=PKGS.map(p=>`<div class="pkg-card" id="apk-${p.c}" onclick="selAPkg(${p.c})">
+    <div style="flex:1"><div class="pkg-name">${p.c} créditos${p.pop?' <span class="bdg bdg-ok">Más elegido</span>':''}</div><div style="font-size:12px;color:var(--text2)">${p.l}</div></div>
+    <div class="pkg-price">${fp(p.p)}</div>
+    <i class="ti ti-circle" id="apkck-${p.c}" style="font-size:20px;color:var(--text3)"></i>
+  </div>`).join('');
+  // Set date input to today
+  const today=ds(new Date());
+  const dateEl=document.getElementById('asgn-start');
+  dateEl.value=today;
+  updateExpPreview();
+  dateEl.addEventListener('input',updateExpPreview);
+  document.getElementById('asgn-modal').classList.add('open');
+}
+
+function updateExpPreview(){
+  const val=document.getElementById('asgn-start')?.value;
+  const prev=document.getElementById('asgn-exp-preview');
+  if(!prev)return;
+  if(!val){prev.textContent='';return}
+  const start=new Date(val+'T00:00:00');
+  const exp=addD(start,30);
+  prev.textContent=`Vence el ${fdate(exp.toISOString())} (${exp.toLocaleDateString('es-AR')})`;
+}
+
+function selAPkg(n){
+  G.asgnPkg=n;
+  PKGS.forEach(p=>{
+    const el=document.getElementById('apk-'+p.c);
+    const ck=document.getElementById('apkck-'+p.c);
+    if(el)el.classList.toggle('sel',p.c===n);
+    if(ck){ck.className=p.c===n?'ti ti-circle-check':'ti ti-circle';ck.style.color=p.c===n?'var(--accent)':'var(--text3)'}
+  });
+}
+
+function closeAsgn(){document.getElementById('asgn-modal').classList.remove('open')}
+
+async function doAsgn(){
+  if(!G.asgnPkg||!G.asgnTarget)return;
+  const val=document.getElementById('asgn-start')?.value;
+  if(!val){alert('Elegí una fecha de inicio');return}
+  const start=new Date(val+'T00:00:00');
+  const exp=addD(start,30);
+  await setCred(G.asgnTarget,{total:G.asgnPkg,rem:G.asgnPkg,exp:exp.toISOString(),start:start.toISOString()});
+  closeAsgn();render();
+  const toast=document.createElement('div');
+  toast.textContent=`✓ ${G.asgnPkg} créditos asignados · vencen el ${fdate(exp.toISOString())}`;
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
+  document.body.appendChild(toast);setTimeout(()=>toast.remove(),3500);
+}
+
+function pgAMsg(){
+  const myDni=ADM_DNI;
+
+  // Viewing a DM conversation
+  if(G.dmWith){
+    const partnerDni=G.dmWith;
+    const partnerUser=getU(partnerDni);
+    const partnerName=partnerUser?partnerUser.name:partnerDni;
+    const msgs=getDMsSync(myDni,partnerDni).sort((a,b)=>new Date(a.date)-new Date(b.date));
+    markDMsReadDB(myDni,partnerDni);
+    const bubbles=msgs.length===0
+      ?`<div style="text-align:center;padding:2rem;color:var(--text3);font-size:13px">Todavía no hay mensajes.</div>`
+      :msgs.map(m=>{
+        const mine=m.from_dni===myDni;
+        return`<div style="display:flex;gap:8px;margin-bottom:12px;${mine?'flex-direction:row-reverse':''}">
+          <div class="av" style="width:28px;height:28px;font-size:10px;flex-shrink:0;background:${mine?'#1a3a52':avc(partnerName)[0]};color:${mine?'#00AAFF':avc(partnerName)[1]}">${mine?'AD':ini(partnerName)}</div>
+          <div style="max-width:72%">
+            <div style="background:${mine?'var(--accent)':'var(--bg2)'};color:${mine?'#000':'var(--text)'};border-radius:${mine?'12px 12px 2px 12px':'12px 12px 12px 2px'};padding:9px 13px;font-size:14px;line-height:1.5">${m.body}</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:3px;${mine?'text-align:right':''}">${fdt(m.date)}</div>
+          </div>
+        </div>`;
+      }).join('');
+    return`<div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem">
+      <button class="btn btn-s btn-sm" onclick="G.dmWith=null;render()"><i class="ti ti-arrow-left" style="font-size:14px"></i></button>
+      <div class="av" style="width:32px;height:32px;font-size:11px;background:${avc(partnerName)[0]};color:${avc(partnerName)[1]}">${ini(partnerName)}</div>
+      <div style="flex:1;font-size:15px;font-weight:600">${partnerName}</div>
+    </div>
+    <div style="min-height:200px;margin-bottom:1rem">${bubbles}</div>
+    <div style="display:flex;gap:8px;align-items:flex-end">
+      <textarea id="dm-body" placeholder="Respondé al miembro..." maxlength="500" style="min-height:60px;flex:1;resize:none"></textarea>
+      <button class="btn btn-p" style="height:60px;padding:0 18px" onclick="doAdmSendDM('${partnerDni}')"><i class="ti ti-send" style="font-size:16px"></i></button>
+    </div>`;
+  }
+
+  // Admin inbox: all members who wrote to admin
+  const users=Object.values(getUsers());
+  const dmPartners=users.filter(u=>getDMsSync(myDni,u.dni).length>0||getConvPartners(u.dni).includes(myDni));
+  // Also collect anyone who has sent a DM to admin
+  const allPartners=new Set();
+  users.forEach(u=>{if(getDMsSync(myDni,u.dni).length>0)allPartners.add(u.dni)});
+  getConvPartnersSync(myDni).forEach(p=>allPartners.add(p));
+
+  const inboxCards=[...allPartners].map(p=>{
+    const u=getU(p);if(!u)return'';
+    const msgs=getDMsSync(myDni,p).sort((a,b)=>new Date(b.date)-new Date(a.date));
+    const last=msgs[0];
+    const readKey='gym_dmread_'+myDni+'_'+p;
+    const lastRead=_ls(readKey)||'0';
+    const hasUnread=msgs.some(m=>m.to_dni===myDni&&m.date>lastRead);
+    const av=avc(u.name);
+    return`<div class="mc${hasUnread?' unread':''}" onclick="G.dmWith='${p}';render()" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+      <div class="av" style="width:38px;height:38px;font-size:13px;background:${av[0]};color:${av[1]}">${ini(u.name)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-size:14px;font-weight:600">${u.name}</span>
+          ${hasUnread?'<span class="ndot" style="margin-left:auto"></span>':''}
+        </div>
+        ${last?`<div style="font-size:12px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px">${last.from_dni===myDni?'Vos: ':''}${last.body}</div>`:''}
+      </div>
+      <i class="ti ti-chevron-right" style="font-size:14px;color:var(--text3)"></i>
+    </div>`;
+  }).filter(Boolean);
+
+  // New DM to a member
+  const newDmHtml=users.length===0?'':`<div class="card" style="margin-bottom:1.5rem">
+    <p style="font-size:14px;font-weight:600;margin-bottom:.75rem"><i class="ti ti-message" style="font-size:14px;vertical-align:-2px;margin-right:4px;color:var(--accent)"></i>Mensaje directo a un miembro</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <select id="adm-dm-sel" style="flex:1;min-width:160px"><option value="">Elegí un miembro...</option>${users.map(u=>`<option value="${u.dni}">${u.nom} ${u.ape}</option>`).join('')}</select>
+      <button class="btn btn-s btn-sm" onclick="G.dmWith=document.getElementById('adm-dm-sel').value||null;if(G.dmWith)render()"><i class="ti ti-arrow-right" style="font-size:13px"></i> Abrir</button>
+    </div>
+  </div>`;
+
+  // Broadcast section
+  const bMsgs=[...getMsgs()].sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const bList=bMsgs.length===0?`<p style="font-size:13px;color:var(--text3);padding:.5rem 0">Sin avisos enviados todavía.</p>`:bMsgs.map(m=>`
+    <div class="mc" style="cursor:default">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <i class="ti ti-speakerphone" style="font-size:14px;color:var(--accent)"></i>
+        <span style="font-size:14px;font-weight:600;flex:1">${m.title}</span>
+        <button class="btn btn-sm btn-d" style="padding:4px 10px" onclick="delMsg('${m.id}')"><i class="ti ti-trash" style="font-size:13px"></i></button>
+      </div>
+      <div style="font-size:13px;color:var(--text2);line-height:1.5;margin-top:4px">${m.body}</div>
+      <div style="font-size:12px;color:var(--text3);margin-top:6px">${fdt(m.date)}</div>
+    </div>`).join('');
+
+  return`
+  ${newDmHtml}
+  ${inboxCards.length>0?`<p class="section-head">Conversaciones</p>${inboxCards.join('')}`:''}
+  <p class="section-head" style="margin-top:1.5rem">Aviso para todos los miembros</p>
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="fg"><label>Título</label><input type="text" id="mtitle" placeholder="Ej: Feriado del lunes, nuevo horario..." maxlength="80"/></div>
+    <div class="fg"><label>Mensaje</label><textarea id="mbody" placeholder="Escribí el aviso completo acá..." maxlength="600"></textarea></div>
+    <div id="merr" class="err"></div>
+    <button class="btn btn-p btn-full" onclick="sendMsg()" style="margin-top:4px"><i class="ti ti-speakerphone"></i>Enviar aviso a todos</button>
+  </div>
+  <p style="font-size:14px;font-weight:600;margin-bottom:.75rem">Avisos enviados</p>
+  ${bList}`;
+}
+
+function doAdmSendDM(toDni){
+  const body=(document.getElementById('dm-body')?.value||'').trim();
+  if(!body)return;
+  sendDMDB(ADM_DNI,toDni,body);
+  render();
+}
+
+async function doAdmSendDM(toDni){
+  const body=(document.getElementById('dm-body')?.value||'').trim();
+  if(!body)return;
+  await sendDMDB(ADM_DNI,toDni,body);
+  render();
+}
+
+async function sendMsg(){
+  const t=(document.getElementById('mtitle').value||'').trim();
+  const b=(document.getElementById('mbody').value||'').trim();
+  if(!t||!b){document.getElementById('merr').textContent='Completá el título y el mensaje';return}
+  await saveMsgDB({id:Date.now().toString(),title:t,body:b,date:new Date().toISOString()});
+  render();
+}
+
+async function delMsg(id){await delMsgDB(id);render()}
+
+// ─── INIT ───
+(async()=>{
+  showLoading();
+  await loadCache();
+  const s=_ls('gym_sess');
+  if(s){const{dni,rem}=JSON.parse(s);if(rem){if(dni===ADM_DNI)G.user={isAdmin:true,name:'Administrador'};else{const u=getU(dni);if(u)G.user=u;}}}
+  const t=new Date(),tdow=t.getDay();
+  if(SCH[tdow])G.day=ds(t);
+  else{const wd=getWDates().find(d=>{const dw=d.getDay();return SCH[dw]&&d>=t});if(wd)G.day=ds(wd)}
+  render();
+})();
+</script>
+</body>
+</html>
+
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
