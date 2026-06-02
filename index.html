@@ -325,12 +325,12 @@ function getWDates(){
 const G={user:null,wk:0,day:null,panels:new Set(),tab:'turnos',atab:'turnos',selPkg:null,asgnTarget:null,asgnPkg:null,dmWith:null,newDmTarget:null,resetTarget:null};
 
 // Cache
-const C={users:{},slots:{},credits:{},msgs:[],dms:{},dmread:{},read:{}};
+const C={users:{},slots:{},credits:{},msgs:[],dms:{},dmread:{},read:{},creqlist:[]};
 
 // Load all data into cache
 async function loadCache(){
-  const [users,slots,msgs,dms,dmread,credits,read]=await Promise.all([
-    sb('users'),sb('slots'),sb('messages'),sb('dms'),sb('dm_read'),sb('credits'),sb('read_msgs')
+  const [users,slots,msgs,dms,dmread,credits,read,creqs]=await Promise.all([
+    sb('users'),sb('slots'),sb('messages'),sb('dms'),sb('dm_read'),sb('credits'),sb('read_msgs'),sb('credit_requests')
   ]);
   C.users={};(users||[]).forEach(u=>C.users[u.dni]=u);
   C.slots={};(slots||[]).forEach(s=>C.slots[s.key]=JSON.parse(s.names||'[]'));
@@ -339,6 +339,7 @@ async function loadCache(){
   C.dmread={};(dmread||[]).forEach(r=>C.dmread[r.dni+'_'+r.partner]=r.last_read);
   C.credits={};(credits||[]).forEach(c=>C.credits[c.dni]=c);
   C.read={};(read||[]).forEach(r=>{if(!C.read[r.dni])C.read[r.dni]=new Set();C.read[r.dni].add(r.msg_id);});
+  C.creqlist=(creqs||[]).sort((a,b)=>new Date(b.date)-new Date(a.date));
 }
 
 // Sync helpers (use cache)
@@ -357,6 +358,18 @@ function unreadDMsSync(myDni){
   partners.forEach(p=>{const lr=getDMLastReadSync(myDni,p);getDMsSync(myDni,p).forEach(m=>{if(m.to_dni===myDni&&m.date>lr)count++;});});
   const bRead=getRead(myDni);getMsgs().forEach(m=>{if(!bRead.has(m.id))count++;});
   return count;
+}
+function getCreqs(){return C.creqlist}
+function getPendingCreqs(){return C.creqlist.filter(r=>r.status==='pending')}
+function getUserPendingCreq(dni){return C.creqlist.find(r=>r.dni===dni&&r.status==='pending')||null}
+async function saveCreq(req){
+  C.creqlist=C.creqlist.filter(r=>r.id!==req.id);
+  C.creqlist.unshift(req);
+  await sb('credit_requests','POST',req);
+}
+async function updateCreqStatus(id,status){
+  const r=C.creqlist.find(x=>x.id===id);
+  if(r){r.status=status;await sb('credit_requests','POST',r);}
 }
 
 // Write + update cache
@@ -738,23 +751,47 @@ function pgCred(cred){
       <div style="font-size:13px;color:var(--text2)">Contactá al administrador para cargar tu paquete.</div>
     </div>`;
   }
+  const pendingReq=getUserPendingCreq(G.user.dni);
   const pkgInfo=PKGS.map(p=>`
     <div style="display:flex;align-items:center;gap:12px;padding:.75rem 1rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:8px">
       <div style="flex:1">
         <div style="font-size:14px;font-weight:600">${p.c} créditos ${p.pop?'<span class="bdg bdg-new">Más elegido</span>':''}</div>
         <div style="font-size:12px;color:var(--text2);margin-top:2px">${p.l}</div>
       </div>
-      <div style="font-size:15px;font-weight:700;color:var(--accent)">${fp(p.p)}</div>
+      <div style="font-size:15px;font-weight:700;color:var(--accent);margin-right:8px">${fp(p.p)}</div>
+      ${pendingReq?'<span style="font-size:11px;color:var(--text3)">—</span>':`<button class="btn btn-sm btn-p" onclick="doSolicitarPkg(${p.c},${p.p})"><i class="ti ti-send" style="font-size:12px"></i>Solicitar</button>`}
     </div>`).join('');
+  const pendingBanner=pendingReq?`<div style="background:var(--amber-bg);border:1px solid rgba(245,158,11,0.3);border-radius:var(--radius);padding:12px 16px;margin-bottom:1rem;display:flex;align-items:center;gap:10px">
+    <i class="ti ti-clock" style="font-size:18px;color:var(--amber-text);flex-shrink:0"></i>
+    <div style="flex:1">
+      <div style="font-size:13px;font-weight:600;color:var(--amber-text)">Solicitud pendiente</div>
+      <div style="font-size:12px;color:var(--text2);margin-top:2px">Pediste el paquete de <strong>${pendingReq.pkg} créditos</strong>. El admin lo está revisando.</div>
+    </div>
+    <button class="btn btn-sm btn-d" onclick="doCancelarSolicitud('${pendingReq.id}')"><i class="ti ti-x" style="font-size:12px"></i>Cancelar</button>
+  </div>`:'';
   return`${sh}
+  ${pendingBanner}
   <p class="section-head">Paquetes disponibles</p>
-  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Todos los paquetes tienen vigencia de 30 días. Hablá con el administrador para renovar.</p>
-  ${pkgInfo}
-  <div style="background:var(--accent-dim);border:1px solid rgba(0,170,255,0.2);border-radius:var(--radius);padding:12px 16px;margin-top:1rem;display:flex;align-items:center;gap:10px">
-    <i class="ti ti-info-circle" style="font-size:18px;color:var(--accent);flex-shrink:0"></i>
-    <span style="font-size:13px;color:var(--text2)">Los créditos son cargados por el administrador. Podés escribirle un mensaje desde la pestaña <strong style="color:var(--text)">Mensajes</strong>.</span>
-  </div>`;
+  <p style="font-size:13px;color:var(--text2);margin-bottom:1rem">Todos los paquetes tienen vigencia de 30 días. Elegí uno y enviá tu solicitud.</p>
+  ${pkgInfo}`;
 }
+
+async function doSolicitarPkg(pkg,precio){
+  if(getUserPendingCreq(G.user.dni)){alert('Ya tenés una solicitud pendiente.');return;}
+  const req={id:Date.now().toString(),dni:G.user.dni,name:G.user.name,pkg,precio,status:'pending',date:new Date().toISOString()};
+  await saveCreq(req);
+  render();
+  const toast=document.createElement('div');
+  toast.textContent=`✓ Solicitud enviada · El admin la confirmará pronto`;
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
+  document.body.appendChild(toast);setTimeout(()=>toast.remove(),4000);
+}
+
+async function doCancelarSolicitud(id){
+  await updateCreqStatus(id,'cancelled');
+  render();
+}
+
 
 function pgMsgs(){
   const myDni=G.user.dni;
@@ -873,9 +910,10 @@ function renderAdmin(){
     const msgs=getDMsSync(ADM_DNI,p);
     return acc+msgs.filter(m=>m.to_dni===ADM_DNI&&m.date>lastRead).length;
   },0);
+  const pendingCount=getPendingCreqs().length;
   const tabs=[
     {id:'turnos',ico:'ti-calendar',lbl:'Turnos'},
-    {id:'miembros',ico:'ti-users',lbl:'Miembros'},
+    {id:'miembros',ico:'ti-users',lbl:'Miembros',dot:pendingCount>0},
     {id:'mensajes',ico:'ti-message',lbl:'Mensajes',dot:admUnread>0}
   ];
   const th=tabs.map(t=>`<button class="tbtn${G.atab===t.id?' active':''}" onclick="saw('${t.id}')"><i class="ti ${t.ico}" style="font-size:13px;vertical-align:-2px;margin-right:4px"></i>${t.lbl}${t.dot?'<span class="ndot"></span>':''}</button>`).join('');
@@ -983,8 +1021,32 @@ async function admAdd(k,h){
 function pgAM(){
   const users=Object.values(getUsers());
   const addBtn=`<button class="btn btn-p btn-sm" onclick="openAddMember()" style="margin-bottom:1.25rem"><i class="ti ti-user-plus" style="font-size:13px"></i> Agregar miembro</button>`;
-  if(users.length===0)return addBtn+`<div class="empty-state"><i class="ti ti-users" style="font-size:32px;display:block;margin:0 auto 12px"></i>No hay miembros registrados todavía.</div>`;
-  return addBtn+users.map(u=>{
+  // Pending credit requests section
+  const pending=getPendingCreqs();
+  const pendingHtml=pending.length===0?'':
+    `<div style="margin-bottom:1.5rem">
+      <p class="section-head" style="color:var(--amber-text)"><i class="ti ti-bell" style="font-size:14px;vertical-align:-2px;margin-right:4px"></i>Solicitudes de créditos (${pending.length})</p>
+      ${pending.map(r=>{
+        const u=getU(r.dni);
+        const av=avc(r.name);
+        return`<div class="card" style="margin-bottom:8px;border-color:rgba(245,158,11,0.3)">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="av" style="width:36px;height:36px;font-size:12px;background:${av[0]};color:${av[1]}">${ini(r.name)}</div>
+            <div style="flex:1">
+              <div style="font-size:14px;font-weight:600">${r.name}</div>
+              <div style="font-size:12px;color:var(--text2)">Solicita <strong>${r.pkg} créditos</strong> · ${fp(r.precio)}</div>
+              <div style="font-size:11px;color:var(--text3);margin-top:2px">${fdt(r.date)}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <button class="btn btn-sm btn-p" onclick="admConfirmCreq('${r.id}','${r.dni}',${r.pkg})"><i class="ti ti-check" style="font-size:12px"></i>Confirmar</button>
+              <button class="btn btn-sm btn-d" onclick="admRejectCreq('${r.id}','${r.dni}')"><i class="ti ti-x" style="font-size:12px"></i>Rechazar</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+  if(users.length===0)return addBtn+pendingHtml+`<div class="empty-state"><i class="ti ti-users" style="font-size:32px;display:block;margin:0 auto 12px"></i>No hay miembros registrados todavía.</div>`;
+  return addBtn+pendingHtml+users.map(u=>{
     const c=getCred(u.dni),ok=cvOk(c);
     let bcls,blbl;
     if(!c){bcls='bdg-danger';blbl='Sin créditos'}
@@ -1038,6 +1100,31 @@ async function doAddMember(){
   toast.textContent=`✓ Miembro ${nom} ${ape} agregado · contraseña inicial: DNI`;
   toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
   document.body.appendChild(toast);setTimeout(()=>toast.remove(),4000);
+}
+
+
+async function admConfirmCreq(id,dni,pkg){
+  // Assign credits starting today
+  const today=ds(new Date());
+  const exp=addD(new Date(),30).toISOString();
+  const cred={dni,total:pkg,rem:pkg,exp,start:today};
+  await setCred(dni,cred);
+  await updateCreqStatus(id,'confirmed');
+  // Send DM to user
+  const u=getU(dni);
+  const pkgInfo=PKGS.find(p=>p.c===pkg);
+  await sendDMDB('admin',dni,`✅ Tu solicitud de ${pkg} créditos fue confirmada. Tu paquete ya está activo y vence el ${fdate(exp)}.`);
+  render();
+  const toast=document.createElement('div');
+  toast.textContent=`✓ Créditos asignados a ${u?u.nom+' '+u.ape:dni}`;
+  toast.style.cssText='position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1C1C1C;color:#F0F0F0;border:1px solid rgba(255,255,255,0.13);border-radius:8px;padding:10px 20px;font-size:13px;font-family:Barlow,sans-serif;z-index:9999;white-space:nowrap';
+  document.body.appendChild(toast);setTimeout(()=>toast.remove(),3000);
+}
+
+async function admRejectCreq(id,dni){
+  await updateCreqStatus(id,'rejected');
+  await sendDMDB('admin',dni,`❌ Tu solicitud de créditos fue rechazada. Escribinos si tenés alguna duda.`);
+  render();
 }
 
 
